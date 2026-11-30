@@ -158,5 +158,5 @@ public sealed class GraphQLErrorTests
         => coercion.Should().Throw<LeafCoercionException>().Which.Errors.Should().ContainSingle()
             .Which.Exception.Should().BeAssignableTo<ValueObjectScalarRefusal>().Subject.Literal;
 
-    private static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement;
+    private static JsonElement Json(string json) => JsonElement.Parse(json);
 }

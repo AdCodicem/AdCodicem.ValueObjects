@@ -63,7 +63,7 @@ public sealed class FunctionsTests(FunctionsHostFixture host)
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        JsonSerializer.Serialize(JsonDocument.Parse(body).RootElement).Should().Be(JsonSerializer.Serialize(new Dictionary<string, object>
+        JsonSerializer.Serialize(JsonElement.Parse(body)).Should().Be(JsonSerializer.Serialize(new Dictionary<string, object>
         {
             ["type"] = "https://tools.ietf.org/html/rfc9110#section-15.5.1",
             ["title"] = "One or more validation errors occurred.",
@@ -242,7 +242,7 @@ public sealed class FunctionsTests(FunctionsHostFixture host)
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest, body);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        var problem = JsonDocument.Parse(body).RootElement;
+        var problem = JsonElement.Parse(body);
         var codes = problem.GetProperty("errorCodes");
 
         return [.. problem.GetProperty("errors").EnumerateObject().Select(member => new KeyValuePair<string, (string, string)>(

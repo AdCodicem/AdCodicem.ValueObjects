@@ -172,7 +172,7 @@ public sealed class DataAnnotationsMvcTests : IAsyncLifetime
         using var response = await SendRawAsync(method, url, json);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest, text);
-        var problem = JsonDocument.Parse(text).RootElement;
+        var problem = JsonElement.Parse(text);
 
         return new ReadProblem(
             problem.GetProperty("errors").Deserialize<Dictionary<string, string[]>>()!,

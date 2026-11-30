@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- netstandard2.0 defaults to C# 7.3; the compiler loads this assembly, it needs no runtime feature of a later C#. -->
+    <LangVersion>latest</LangVersion>
     <RootNamespace>AdCodicem.ValueObjects.Generators</RootNamespace>
     <IsRoslynComponent>true</IsRoslynComponent>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>

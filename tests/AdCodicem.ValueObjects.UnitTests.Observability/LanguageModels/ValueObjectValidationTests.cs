@@ -86,7 +86,7 @@ public sealed class ValueObjectValidationTests
         (await InvokeAsync(Validated(PlaceOrder), Order("country", null))).Should().Be(Rejection("country", ValueObjectErrorCodes.Required, Required));
 
         // A host that hands over the JSON null itself has it read by the converter, which refuses it as required too.
-        (await InvokeAsync(Validated(Count), new AIFunctionArguments { ["quantity"] = JsonDocument.Parse("null").RootElement }))
+        (await InvokeAsync(Validated(Count), new AIFunctionArguments { ["quantity"] = JsonElement.Parse("null") }))
             .Should().Be(Rejection("quantity", ValueObjectErrorCodes.Required, RefusalOf<Quantity>("null").Message));
     }
 
@@ -176,7 +176,7 @@ public sealed class ValueObjectValidationTests
         var count = Validated(Count);
         var refused = Rejection("quantity", ValueObjectErrorCodes.OutOfRange, RefusalOf<Quantity>("1001").Message);
 
-        (await InvokeAsync(count, new AIFunctionArguments { ["quantity"] = JsonDocument.Parse("1001").RootElement })).Should().Be(refused);
+        (await InvokeAsync(count, new AIFunctionArguments { ["quantity"] = JsonElement.Parse("1001") })).Should().Be(refused);
         (await InvokeAsync(count, new AIFunctionArguments { ["quantity"] = JsonNode.Parse("1001") })).Should().Be(refused);
         (await InvokeAsync(count, new AIFunctionArguments { ["quantity"] = JsonDocument.Parse("1001") })).Should().Be(refused);
         (await InvokeAsync(count, new AIFunctionArguments { ["quantity"] = JsonNode.Parse("5") })).Should().Be("\"5 default=False\"");

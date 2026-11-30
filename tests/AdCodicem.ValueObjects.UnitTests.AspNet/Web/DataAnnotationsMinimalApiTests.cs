@@ -179,7 +179,7 @@ public sealed class DataAnnotationsMinimalApiTests : IAsyncLifetime
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest, text);
 
-        return JsonDocument.Parse(text).RootElement.GetProperty("errors").Deserialize<Dictionary<string, string[]>>()!;
+        return JsonElement.Parse(text).GetProperty("errors").Deserialize<Dictionary<string, string[]>>()!;
     }
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, string? json = null)

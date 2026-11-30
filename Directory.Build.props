@@ -2,11 +2,16 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <LangVersion>latest</LangVersion>
+    <!--
+      No LangVersion: the C# version follows the target, so net10.0 code never uses a feature its runtime lacks (C# 15
+      on the SDK 11 that global.json pins). The two netstandard2.0 analyzer projects set their own.
+    -->
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest-Recommended</AnalysisLevel>
+    <!-- Every security rule of the .NET analyzers, as errors through TreatWarningsAsErrors. -->
+    <AnalysisModeSecurity>All</AnalysisModeSecurity>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <WarningsNotAsErrors></WarningsNotAsErrors>
     <NoWarn>$(NoWarn);CA1014</NoWarn>

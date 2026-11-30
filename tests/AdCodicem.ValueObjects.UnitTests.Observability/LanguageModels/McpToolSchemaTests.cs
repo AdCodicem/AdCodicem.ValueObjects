@@ -162,11 +162,11 @@ public sealed class McpToolSchemaTests
         catalog.Keys.Should().Equal("catalog_country");
         (await InputSchemasAsync(static server => server.WithValueObjectToolsFromAssembly(typeof(CatalogTools).Assembly))).Should().Equal(catalog);
         (await InputSchemasAsync(static server => server.WithValueObjectToolsFromAssembly())).Should().Equal(catalog);
-        Parse(JsonDocument.Parse(catalog["catalog_country"]).RootElement)["properties"]!["country"]!["enum"]!.ToJsonString().Should().Be("""["FR","BE","LU"]""");
+        Parse(JsonElement.Parse(catalog["catalog_country"]))["properties"]!["country"]!["enum"]!.ToJsonString().Should().Be("""["FR","BE","LU"]""");
 
         var statics = await InputSchemasAsync(static server => server.WithValueObjectTools([typeof(StaticTools)]));
         statics.Keys.Should().Equal("ship");
-        ShouldEqual(Parse(JsonDocument.Parse(statics["ship"]).RootElement)["properties"]!["quantity"]!, McpCore(typeof(Quantity)), "ship");
+        ShouldEqual(Parse(JsonElement.Parse(statics["ship"]))["properties"]!["quantity"]!, McpCore(typeof(Quantity)), "ship");
     }
 
     /// <summary>
@@ -293,7 +293,7 @@ public sealed class McpToolSchemaTests
             _ when type == typeof(string) => Guid.NewGuid().ToString(),
             _ when type == typeof(bool?) => true,
             _ when type == typeof(bool) => true,
-            _ when type == typeof(JsonElement?) => JsonDocument.Parse("""{"type":"object"}""").RootElement.Clone(),
+            _ when type == typeof(JsonElement?) => JsonElement.Parse("""{"type":"object"}"""),
             _ when type == typeof(JsonSerializerOptions) => new JsonSerializerOptions(),
             _ when type == typeof(AIJsonSchemaCreateOptions) => new AIJsonSchemaCreateOptions { IncludeSchemaKeyword = true },
             _ when type == typeof(IReadOnlyList<object>) => new object[] { new object() },

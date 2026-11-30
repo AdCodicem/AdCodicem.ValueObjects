@@ -136,7 +136,7 @@ internal static class Annotations
             report.Line($"AddValidation {method} {path} {body}", $"{(int)response.StatusCode} {text}");
 
             var members = response.StatusCode == HttpStatusCode.BadRequest
-                ? " " + string.Join(", ", JsonDocument.Parse(text).RootElement.GetProperty("errors").EnumerateObject().Select(static member => member.Name).Order(StringComparer.Ordinal))
+                ? " " + string.Join(", ", JsonElement.Parse(text).GetProperty("errors").EnumerateObject().Select(static member => member.Name).Order(StringComparer.Ordinal))
                 : string.Empty;
             if ($"{(int)response.StatusCode}{members}" != expected)
             {

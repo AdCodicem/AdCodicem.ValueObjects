@@ -331,9 +331,11 @@ jobs:
             packages/*.snupkg
             assemblies/**/*.dll
 
+      # The sparse checkout above brings the root files too, global.json among them, which every dotnet command here
+      # resolves its SDK from: install that one.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          global-json-file: global.json
 
       # Last before the push: the key expires an hour after it is issued.
       - name: NuGet login (OIDC -> temporary API key)
