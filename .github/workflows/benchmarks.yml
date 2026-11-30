@@ -47,7 +47,10 @@ jobs:
 
       - name: Run
         working-directory: benchmarks/AdCodicem.ValueObjects.Benchmarks
-        run: dotnet run -c Release -- --filter '${{ inputs.filter }}'
+        # A choice input, passed through env like any input that reaches a shell.
+        env:
+          FILTER: ${{ inputs.filter }}
+        run: dotnet run -c Release -- --filter "$FILTER"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
