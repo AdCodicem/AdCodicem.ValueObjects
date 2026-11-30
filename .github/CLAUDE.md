@@ -65,6 +65,13 @@ The runbook (one-time settings, routines, dependency updates) is `docs/maintaini
 - `attest provenance` signs the packages and every assembly inside them with a Sigstore SLSA provenance attestation.
   nuget.org re-signs each `.nupkg`, so its digest changes, but leaves the assemblies as packed, which therefore verify
   (`SECURITY.md`). `preview.yml` attests the same subjects before its push.
+- The `pack` job also writes a CycloneDX SBOM per package (`scripts/package-sboms.sh`, the `cyclonedx` local tool of
+  `.config/dotnet-tools.json`) into `artifacts/sbom/`, an artifact and a digest of their own beside the packages, so
+  that `verify-packages.sh` and every `*.nupkg` glob still see packages alone; semantic-release attaches them
+  (`.releaserc.json`'s `assets`) and `attest provenance` attests them with the packages. The tool names a project
+  reference at `1.0.0`, MinVer not having run: the script writes the release version in its place and fails when
+  another version of an AdCodicem.ValueObjects package is left. `ci.yml`'s `build` job runs it on every pull request,
+  and fails when the SBOMs are not one per package. Previews carry none (no GitHub Release).
 - Releases are immutable on this repository, so semantic-release creates a draft (`draftRelease`) and
   `attest provenance` publishes it once the bundle is attached; never publish the draft by hand.
 - `release.yml`'s `complete` input (a tag) skips every job but `resume`, `attest provenance` and `publish

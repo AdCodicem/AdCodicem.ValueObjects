@@ -96,6 +96,8 @@ jobs:
       ids: ${{ steps.pack.outputs.ids }}
       packages-artifact-id: ${{ steps.upload-packages.outputs.artifact-id }}
       packages-sha256: ${{ steps.pack.outputs.sha256 }}
+      sbom-artifact-id: ${{ steps.upload-sbom.outputs.artifact-id }}
+      sbom-sha256: ${{ steps.sbom.outputs.sha256 }}
       documentation-artifact-id: ${{ steps.upload-documentation.outputs.artifact-id }}
       documentation-sha256: ${{ steps.snapshot.outputs.sha256 }}
     steps:
@@ -149,6 +151,18 @@ jobs:
           # The digests travel as job outputs, which only this job writes.
           echo "sha256=$(cd artifacts/packages && sha256sum -- *.*nupkg | base64 -w0)" >> "$GITHUB_OUTPUT"
 
+      # A CycloneDX SBOM of each package, from the graph the pack restored (package-sboms.sh): attached to the GitHub
+      # Release beside the packages, and attested with them by the provenance job.
+      - name: SBOMs
+        id: sbom
+        if: steps.next.outputs.release_type != ''
+        env:
+          VERSION: ${{ steps.next.outputs.next_version }}
+        run: |
+          set -euo pipefail
+          .github/scripts/package-sboms.sh "$VERSION" artifacts/sbom
+          echo "sha256=$(cd artifacts/sbom && sha256sum -- *.cdx.json | base64 -w0)" >> "$GITHUB_OUTPUT"
+
       # Freezes website/docs/ as this release's documentation, generated API
       # reference included (docs/adr/0005-version-the-documentation-site.md),
       # and hands over every file @semantic-release/git commits for it as one
@@ -173,6 +187,14 @@ jobs:
         with:
           name: release-packages
           path: artifacts/packages/*.*nupkg
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload-sbom
+        if: steps.next.outputs.release_type != ''
+        with:
+          name: release-sbom
+          path: artifacts/sbom/*.cdx.json
           if-no-files-found: error
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -309,6 +331,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.pack.outputs.release == 'true'
         with:
+          artifact-ids: ${{ needs.pack.outputs.sbom-artifact-id }}
+          path: artifacts/sbom
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.pack.outputs.release == 'true'
+        with:
           artifact-ids: ${{ needs.pack.outputs.documentation-artifact-id }}
           path: .
 
@@ -322,11 +350,13 @@ jobs:
           VERSION: ${{ needs.pack.outputs.version }}
           IDS: ${{ needs.pack.outputs.ids }}
           PACKAGES_SHA256: ${{ needs.pack.outputs.packages-sha256 }}
+          SBOM_SHA256: ${{ needs.pack.outputs.sbom-sha256 }}
           DOCUMENTATION_SHA256: ${{ needs.pack.outputs.documentation-sha256 }}
         run: |
           set -euo pipefail
           base64 -d <<<"$PACKAGES_SHA256" | (cd artifacts/packages && sha256sum --check --strict)
           ALLOW_ANY_VERSION=true .github/scripts/verify-packages.sh artifacts/packages "$VERSION" "$IDS"
+          base64 -d <<<"$SBOM_SHA256" | (cd artifacts/sbom && sha256sum --check --strict)
           base64 -d <<<"$DOCUMENTATION_SHA256" | sha256sum --check --strict
           rm -rf website/versioned_docs website/versioned_sidebars
           tar -xf documentation.tar -C website
@@ -442,7 +472,8 @@ jobs:
             echo "commit=$(git rev-parse "refs/tags/$TAG^{commit}")"
           } >> "$GITHUB_OUTPUT"
 
-  # Signs the released packages, and every assembly inside them, with a SLSA
+  # Signs the released packages, every assembly inside them and the SBOM of
+  # each package, with a SLSA
   # build provenance attestation: keyless, through Sigstore and this run's OIDC
   # token, verifiable with
   # `gh attestation verify <file> --repo AdCodicem/AdCodicem.ValueObjects`.
@@ -497,11 +528,21 @@ jobs:
           artifact-ids: ${{ needs.pack.outputs.packages-artifact-id }}
           path: packages
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.resume.result != 'success'
+        with:
+          artifact-ids: ${{ needs.pack.outputs.sbom-artifact-id }}
+          path: sbom
+
       - name: Check the packed files
         if: needs.resume.result != 'success'
         env:
           SHA256: ${{ needs.pack.outputs.packages-sha256 }}
-        run: base64 -d <<<"$SHA256" | (cd packages && sha256sum --check --strict)
+          SBOM_SHA256: ${{ needs.pack.outputs.sbom-sha256 }}
+        run: |
+          set -euo pipefail
+          base64 -d <<<"$SHA256" | (cd packages && sha256sum --check --strict)
+          base64 -d <<<"$SBOM_SHA256" | (cd sbom && sha256sum --check --strict)
 
       # Completing a release, the files are the draft's assets, which
       # semantic-release attached from the pack job's checked artifact.
@@ -518,6 +559,9 @@ jobs:
             echo "::error::The draft of $TAG carries no AdCodicem.ValueObjects.$VERSION.nupkg." >&2
             exit 1
           fi
+          # A release drafted before the SBOMs existed carries none, and is completed without them.
+          mkdir -p sbom
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir sbom --pattern '*.cdx.json' || true
 
       - name: Extract the assemblies
         run: .github/scripts/package-assemblies.sh packages assemblies
@@ -529,6 +573,7 @@ jobs:
             packages/*.nupkg
             packages/*.snupkg
             assemblies/**/*.dll
+            sbom/*.cdx.json
 
       # Publishing is the last write: once the release is public it is
       # immutable, so everything it carries has to be on the draft first.
