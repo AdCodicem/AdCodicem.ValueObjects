@@ -6,6 +6,7 @@
 [![NuGet](https://img.shields.io/nuget/v/AdCodicem.ValueObjects.svg?logo=nuget)](https://www.nuget.org/packages/AdCodicem.ValueObjects)
 [![codecov](https://codecov.io/gh/AdCodicem/AdCodicem.ValueObjects/branch/main/graph/badge.svg)](https://codecov.io/gh/AdCodicem/AdCodicem.ValueObjects)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/AdCodicem/AdCodicem.ValueObjects/badge)](https://scorecard.dev/viewer/?uri=github.com/AdCodicem/AdCodicem.ValueObjects)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17327/badge)](https://www.bestpractices.dev/projects/17327)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/LICENSE)
 
 An answer to primitive obsession for .NET 10 and later: single-value DDD value objects, generated at compile time,

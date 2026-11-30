@@ -231,6 +231,59 @@ visible while making every IDE keystroke re-run the pipeline.
 uncovered and why, and the two things Codecov's figure cannot show: a package no test loads, and the code the
 generator emits.
 
+## Actors and actions
+
+| Actor | Acts on | Actions |
+| --- | --- | --- |
+| A consumer's compiler | The consumer's project | Loads the generator and the analyzers of `AdCodicem.ValueObjects` (`analyzers/dotnet/cs`), which read the consumer's declarations and emit code into the consumer's assembly; reads nothing else, writes no file |
+| A consumer's application | Its own process | Calls the generated members and the integration packages, which read and write the values crossing its boundaries (HTTP, JSON, databases, messages); no package opens a connection, starts a process or sends anything of its own |
+| Contributor | This repository | Opens issues, discussions and pull requests from a fork or a branch, every commit signed off (DCO) |
+| Maintainer ([GOVERNANCE.md](GOVERNANCE.md)) | This repository, nuget.org | Squash-merges pull requests once the required checks pass, dispatches `preview.yml` and `release.yml`, approves stable releases in the `nuget-stable` environment, owns the settings, the GitHub Apps and the nuget.org account |
+| Renovate's GitHub App (`AdCodicem/renovate` runner) | This repository | Opens dependency pull requests, and squash-merges its non-major ones once the `main` ruleset's checks pass; exempt from `main-human-gates` |
+| The release GitHub App | `main`, tags, releases | Pushes the changelog commit and the tag `semantic-release` computes, and drafts the GitHub Release, from `release.yml` only |
+| GitHub Actions | This repository | `ci.yml`, `lint.yml`, `codeql.yml` and `heavy.yml` build and check every pull request with a read-only token and no secret; `preview.yml` and `release.yml` pack without credentials, then attest and publish to nuget.org through trusted publishing; `deploy-docs.yml` publishes the site to GitHub Pages; `scorecards.yml`, `stale.yml` and `benchmarks.yml` report |
+| nuget.org | The packages | Receives each package through a one-hour key from trusted publishing, re-signs it, and serves it |
+
+## External interfaces
+
+What the released packages expose to the code and the tools around them:
+
+- **The public .NET API** of each package: the attributes and hooks a consumer declares a value object with, the
+  members the generator emits, and each integration's entry points. Its reference is generated from the XML
+  documentation comments into the site's API pages, and package validation holds each package to the API of the last
+  release.
+- **The generator's and the analyzers' surface**: `[ValueObject<T>]`, `[EntityId]` and their options, the `VO00xx`
+  diagnostics ([reference](https://adcodicem.github.io/AdCodicem.ValueObjects/docs/reference/diagnostics)), the code
+  fixes, and the MSBuild properties `src/AdCodicem.ValueObjects/build/AdCodicem.ValueObjects.props` makes visible to them.
+- **Wire and storage formats**: a value object crosses every boundary as its underlying type (a JSON string or
+  number, a database column, a query-string or route value, a protobuf or MessagePack scalar, a GraphQL scalar), and
+  the schemas written for it (OpenAPI, JSON Schema, MongoDB `$jsonSchema`, CHECK constraints, XSD facets) state its
+  rules.
+- **Error codes and messages**: every refusal carries a stable code, its English message localisable by that code
+  ([reference](https://adcodicem.github.io/AdCodicem.ValueObjects/docs/reference/errors)).
+
+## Related repositories
+
+| Repository | Role |
+| --- | --- |
+| [AdCodicem/skills](https://github.com/AdCodicem/skills) | The consumer agent skill (`plugins/dotnet/skills/value-objects/`), updated once a release ships a change to what a consumer writes |
+| [AdCodicem/renovate-config](https://github.com/AdCodicem/renovate-config) | The shared Renovate preset `renovate.json` extends |
+| `AdCodicem/renovate` (private) | The self-hosted Renovate runner and its GitHub App |
+| [AdCodicem/dotnet-upstream-repros](https://github.com/AdCodicem/dotnet-upstream-repros) | Minimal reproductions of the upstream defects this repository works around |
+
+## Dependencies
+
+- **Selected** for what a package needs and no more: each integration package depends on the library it integrates
+  with, at the lowest version it supports (a floor, [ADR-0010](docs/adr/0010-version-every-package-in-lockstep-independently-of-dotnet.md)),
+  and the contracts on the framework alone. A new dependency of a shipped package is a decision recorded in its pull
+  request, and goes into `.github/shipped-dependencies` there.
+- **Obtained** from nuget.org only (`nuget.config`), npm's registry for the release tooling and the site, and GitHub for
+  the actions, every action pinned by SHA and locked in `.github/workflows/actions.lock`.
+- **Tracked** through Central Package Management (`Directory.Packages.props`, every version in one file, transitive
+  pinning on), the npm lock files, NuGet audit at every severity with warnings as errors, Dependabot's alerts, the
+  dependency review of every pull request, and Renovate's updates three days after a release
+  ([docs/maintaining.md](docs/maintaining.md#dependency-updates)).
+
 ## Releases
 
 A merge publishes nothing by itself. `preview.yml` publishes a preview of every package each week, and on
