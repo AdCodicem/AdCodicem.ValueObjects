@@ -18,7 +18,7 @@ and how decisions are made.
 | `nuget-stable` environment (stable release approval, nuget.org trusted publishing of `release.yml`) | @AdCodicem, its required reviewer |
 | `nuget` environment (previews, nuget.org trusted publishing of `preview.yml`) | `preview.yml` runs from `main` only; no secret |
 | `github-pages` environment (the documentation site) | `deploy-docs.yml`, called from `preview.yml` and `release.yml` on `main` |
-| Release GitHub App, ID 5057015 (changelog commit, tags, draft releases) | Installed on this repository, owned by @AdCodicem; its key lives in the `nuget-stable` environment only |
+| Release GitHub App, ID 5993342, shared by the account's releasing repositories (changelog commit, tags, draft releases) | Installed on this repository, owned by @AdCodicem; its key lives in the `nuget-stable` environment only |
 | Renovate GitHub App, `adcodicem-renovate` (dependency updates) | Installed on this repository; its key lives in the private `AdCodicem/renovate` runner |
 | nuget.org account `AdCodicem` (package ownership, trusted publishing policies) | @AdCodicem (two-factor authentication required) |
 | Private vulnerability reports and security advisories | @AdCodicem |
@@ -44,6 +44,8 @@ installed only on the repositories they serve.
   short-lived GitHub App tokens minted per run.
 - **Rotation**: GitHub App private keys are rotated every 12 months, and at once when a leak is suspected or a person
   with access leaves: create the new key, update the environment secret, run the workflow, then delete the old key.
+  The release App is shared by the account's releasing repositories: its new key goes into each one's environment
+  before the old key is deleted.
 
 ## Decisions
 
