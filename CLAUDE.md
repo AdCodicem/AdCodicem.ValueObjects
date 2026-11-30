@@ -315,7 +315,7 @@ Native AOT and the compiled model: `tests/NativeAot/CLAUDE.md`. The .NET 11 comp
 - Every run of CI runs every unit project, each in a job of its own, `unit (<family>)`, which restores, builds and
   tests that project alone.
 - `tests/NativeAot` holds applications CI publishes natively and compares with the JIT (`heavy.yml`'s `native AOT` job);
-  `tests/Compat` installs the packed packages on the .NET 11 release candidate, outside the solution.
+  `tests/Compat` installs the packed packages on .NET 11, outside the solution.
 - Stack: xUnit v3 (`TestContext.Current.CancellationToken`), AwesomeAssertions, NSubstitute, Testcontainers. Versions
   live in `Directory.Packages.props`, never in a `.csproj`; `tests/Compat` has its own.
 - `AdCodicem.ValueObjects.Testing` ships the contract kit (`ValueObjectContract`). Add a contract, in

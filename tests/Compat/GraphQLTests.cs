@@ -50,7 +50,8 @@ public sealed class GraphQLTests
 
         var variable = Error(await ExecuteAsync(executor, """query($q: Quantity!) { contact(email: "ada@example.com", qty: $q) }""", """{"q":0}"""));
         variable["extensions"]!["code"]!.GetValue<string>().Should().Be(ValueObjectErrorCodes.OutOfRange);
-        variable["path"]!.ToJsonString().Should().Be("""["q"]""");
+        variable.ContainsKey("path").Should().BeFalse();
+        variable["extensions"]!["inputPath"]!.ToJsonString().Should().Be("""["q"]""");
 
         var output = Error(await ExecuteAsync(executor, "{ unset }"));
         output["extensions"]!["code"]!.GetValue<string>().Should().Be("EXEC_INVALID_LEAF_VALUE");

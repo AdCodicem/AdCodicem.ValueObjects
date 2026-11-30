@@ -176,8 +176,8 @@ The runbook (one-time settings, routines, dependency updates) is `docs/maintaini
 - `heavy.yml`'s jobs set their concurrency each, `heavy-<github.ref on a push, the run's id otherwise>-<job>`, so that
   a push to `main` cancels only an older push's heavy jobs: in a called workflow `github.workflow` is the caller's name,
   and a workflow-level group could match the caller's.
-- compat only informs unless the caller passes `compat-blocks: true`: `release.yml` does, `preview.yml` once .NET 11
-  ships (`docs/maintaining.md`). Informing, the install of the island's SDK and its test steps take
+- compat only informs unless the caller passes `compat-blocks: true`: `release.yml` and `preview.yml` do
+  (`docs/maintaining.md`). Informing, the install of the island's SDK and its test steps take
   `continue-on-error`, each test step has a time limit below the job's, and a warning says it failed, so the job stays
   green: how a caller reads a job that fails under job-level `continue-on-error` is not documented. With no
   `packages-artifact-id`, it packs the commit under test itself; a caller's packages come by the artifact's id, never
