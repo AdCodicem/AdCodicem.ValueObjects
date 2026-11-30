@@ -84,21 +84,20 @@ offering the higher one as the latest prerelease until a higher version ships.
   release once that run is green (see [Cutting a stable release](#cutting-a-stable-release)).
 - **After merging a security update of a dependency the packages ship**, dispatch `preview.yml` rather than wait for
   Monday, and consider a release: previews receive no fixes of their own (`SECURITY.md`). A release is possible only
-  if the update landed as `fix(deps)` ([Dependabot](#dependabot)): a `chore(deps)` commit gives semantic-release
-  nothing to release.
+  if the update landed as `fix(deps)` ([Dependency updates](#dependency-updates)): a `build(deps)` commit gives
+  semantic-release nothing to release.
 - **When an advisory is published on a package of the NuGet graph**, every restore turns red once nuget.org's audit
   data carries it, on `main`, on every pull request that builds and in `preview.yml`, and in the island for a stable
   package it takes, but not for a release candidate's build ([below](#the-net-compatibility-island)): NuGetAudit reads
   every package of the graph, transitive ones included, from level `low`, and its warnings (`NU1901` to `NU1904`) are
   errors here, as every warning is (`TreatWarningsAsErrors`). nuget.org updates those files a few times a day at most,
   after GitHub's advisory database, so the Dependabot alerts and the push message show the advisory first: fix it
-  then, before restores fail ([Dependabot](#dependabot)).
-- **On Microsoft's patch day**, the second Tuesday of the month, move the framework's patch by hand, in one commit:
-  every Microsoft `PackageVersion` on the current patch, 10.0.13 today, `dotnet-ef` with them, the
-  `Microsoft.Extensions.Options` and `Microsoft.Extensions.DependencyInjection.Abstractions` pins among them. The
-  `dotnet` group cannot: Entity Framework Core's and SignalR's packages pull in the `Microsoft.Extensions.Options` of
-  their own patch, which the pin holds back, so their update fails its restore with NU1109 ([Dependabot](#dependabot)).
-  Type it `fix(deps)` when a shipped package's floor moves.
+  then, before restores fail; Renovate opens the fix at once ([Dependency updates](#dependency-updates)).
+- **On Microsoft's patch day**, the second Tuesday of the month, Renovate's ".NET servicing" group brings every
+  Microsoft package of the patch, `dotnet-ef` and the `Microsoft.Extensions.Options` and
+  `Microsoft.Extensions.DependencyInjection.Abstractions` pins in one `fix(deps)` pull request, three days later, or at
+  once for a vulnerability fix ([Dependency updates](#dependency-updates)). If its restore still fails, move what it
+  missed on its branch.
 - **After 60 days without activity in the repository**, GitHub disables the schedule of a public repository's
   workflow. Turn it back on with `gh workflow enable preview.yml`.
 - **Failures of a scheduled run are notified to whoever last changed its cron line**, not to whoever dispatches it.
@@ -210,15 +209,19 @@ to `CHANGELOG.md` for a preview, which has no release of its own (`src/Directory
 
 | Setting | Where | Without it |
 |---|---|---|
-| Allow auto-merge | Settings → General → Pull Requests | `dependabot-auto-merge.yml` runs green and merges nothing. |
-| Squash merging allowed, with the pull request title as its default commit message, beside rebase merging | Settings → General → Pull Requests | A Dependabot pull request retitled `fix(deps)` lands as Dependabot's `chore(deps)` commit and releases nothing. Rebase merging stays the way every other pull request lands. |
-| Required status checks **`build and test`** (`ci.yml`), **`workflows`** and **`conventional commits`** (`lint.yml`), and no code coverage rule | Settings → Rules → Rulesets → `Default` (id 23842638) | Auto-merge can merge a red build, or one that breaks native AOT, and a red `fix(deps)` would then release a broken patch. The checks are job names: renaming any of these jobs leaves every pull request waiting for a check that never reports. **`build and test`** is `ci.yml`'s aggregator, which fails unless every job it needs succeeded: `families`, `format`, a `unit (<family>)` job per family, the `build` job (the build, the generator and RDG suites, the compiled model and the pack), `release tooling`, and on a pull request `heavy.yml`'s native AOT and integration jobs ([ADR-0016](adr/0016-run-every-job-on-every-pull-request.md)). A job that must block a merge goes into its `needs`, never into this list. The jobs of `heavy.yml` (`native AOT`, `integration tests`, `compat (.NET 11)`) never join them: they run inside `build and test` on a pull request, compat aside, after the merge, and gate every stable release, and every preview but compat, which gates previews once .NET 11 ships. No workflow reports coverage to GitHub, so a code coverage rule would measure nothing: Codecov's `codecov/patch` and `codecov/project` are the coverage signal ([ADR-0006](adr/0006-coverage-is-a-signal-not-a-goal.md)). |
-| Allow GitHub Actions to create and approve pull requests | Settings → Actions → General | Not needed for auto-merge, but required if a workflow is ever made to open PRs. |
+| Allow auto-merge | Settings → General → Pull Requests | Nothing in this repository queues it any more: Renovate merges its own pull requests. Keep it for queuing your own. |
+| Squash merging only, with the pull request title and description as the commit; merge commits and rebase merging off | Settings → General → Pull Requests | A pull request lands as its branch's commits rather than its title, which `pr-title` checked and semantic-release reads ([ADR-0017](adr/0017-squash-merge-renovate-and-layered-rulesets.md)). |
+| Ruleset **`main`**: no deletion, no force push, linear history, changes through a squash-merged pull request with its review threads resolved, no approval, required checks **`build and test`** (`ci.yml`), **`pr-title`**, **`workflows`** and **`pre-commit`** (`lint.yml`) and **`CodeQL`** (`codeql.yml`), not strict; the release App bypasses it always, the Admin role through a pull request only | Settings → Rules → Rulesets | A red build, or one that breaks native AOT, can merge, and a red `fix(deps)` would then release a broken patch. The checks are job names: renaming any of these jobs leaves every pull request waiting for a check that never reports. **`build and test`** is `ci.yml`'s aggregator, which fails unless every job it needs succeeded: `families`, `format`, a `unit (<family>)` job per family, the `build` job (the build, the generator and RDG suites, the compiled model and the pack), `release tooling`, `DCO`, `dependency review`, and on a pull request `heavy.yml`'s native AOT and integration jobs ([ADR-0016](adr/0016-run-every-job-on-every-pull-request.md)). A job that must block a merge goes into its `needs`, never into this list. The jobs of `heavy.yml` (`native AOT`, `integration tests`, `compat (.NET 11)`) never join them: they run inside `build and test` on a pull request, compat aside, after the merge, and gate every stable release, and every preview but compat, which gates previews once .NET 11 ships. No workflow reports coverage to GitHub, so no code coverage rule: Codecov's `codecov/patch` and `codecov/project` are the coverage signal ([ADR-0006](adr/0006-coverage-is-a-signal-not-a-goal.md)). No "code scanning results" rule either: it blocks while an analysis runs; the `CodeQL` check gates instead. |
+| Ruleset **`main-human-gates`**: the same checks, strict (branch up to date with `main`); the Renovate and release Apps exempt, the Admin role bypassing through a pull request only | Settings → Rules → Rulesets | Two pull requests that each passed can break `main` together. Without the Apps' exemption, Renovate's updates wait for a rebase and a person, and the release job cannot push its changelog commit. |
+| Sign-off on web-based commits required | Settings → General | A merge or an edit made in GitHub's interface carries no `Signed-off-by`, which the `dco` job would refuse on the next pull request touching it. |
+| Actions must be pinned to a full-length commit SHA | Settings → Actions → General | A tag moved upstream changes what runs. Leave "Require lockfile" off until Renovate's support for `actions.lock` is stable. |
+| Allow GitHub Actions to create and approve pull requests: off | Settings → Actions → General | No workflow here opens or approves a pull request. |
+| Dependabot alerts on, Dependabot security updates off | Settings → Code security | Renovate opens the vulnerability pull requests from the alerts; Dependabot's would wait for a rebase and a person. |
 | Discussions | Settings → General → Features | `.github/DISCUSSION_TEMPLATE/q-a.yml` and the issue-template link to Discussions go nowhere. |
 | Pages source: GitHub Actions | Settings → Pages | `deploy-docs.yml` uploads an artifact that is never served. |
 | `github-pages` environment limited to `main` (the default) | Settings → Environments | Nothing breaks, but a deployment from another branch could replace the live site. Every deployment this repository makes runs from `main`: `preview.yml`, whose first job stops a dispatch from any other branch, and `release.yml`. `deploy-docs.yml` can no longer be dispatched, and `ci.yml`'s **documentation site** job, which builds the site on a pull request reaching it and on `main`, deploys nothing. |
 | Immutable releases | Settings → General → Releases | Nothing breaks, but release assets and tags could be altered after publication. With it on, a published release takes no new asset, which is why `release.yml` publishes a draft only after the attest provenance job has attached its bundle; turning it off does not require undoing that. |
-| Code scanning: **default setup**, left enabled | Settings → Code security → Code scanning | This repository uses CodeQL's default setup. There is deliberately no `codeql.yml`: an advanced configuration cannot upload its results while default setup is on — GitHub rejects the SARIF with *"CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled"*. Only add a workflow if you first disable default setup, and only if you need something it cannot do (custom query packs, or a manual build for a solution autobuild cannot handle). |
+| Code scanning: **default setup off** | Settings → Code security → Code scanning | `codeql.yml` runs the advanced setup, whose `CodeQL` check the rulesets require; GitHub refuses an advanced configuration's results while default setup is on (*"CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled"*). |
 | GitHub Sponsors | Account settings | `.github/FUNDING.yml` has no effect. |
 
 `@semantic-release/git` pushes the changelog commit and the tag to `main`, which the ruleset on `main` rejects
@@ -237,79 +240,57 @@ as a dedicated GitHub App instead:
 
 Without them the release job stops at its first step, before anything is published.
 
-## Dependabot
+## Dependency updates
 
-`.github/dependabot.yml` proposes updates weekly. What it does differently from its defaults:
+Renovate, self-hosted by the private `AdCodicem/renovate` runner with the account's GitHub App (`adcodicem-renovate`),
+updates every ecosystem: the NuGet packages of `Directory.Packages.props`, the SDK of `global.json`, the local tools,
+the release tooling, the site, the pre-commit hooks, pre-commit's hash-pinned requirements and the actions. The policy
+is the shared preset `AdCodicem/renovate-config`; `renovate.json` adds what is particular to this repository
+([ADR-0017](adr/0017-squash-merge-renovate-and-layered-rulesets.md)). Dependabot keeps the alerts only: its version
+and security updates are off.
 
-- **A week of cooldown.** A version is proposed once it has been public for seven days, on the `nuget`,
-  both `npm` and the `github-actions` entries, so that a broken or compromised release has time to be pulled first.
-  Security updates ignore the cooldown and open at once.
-- **No framework major.** Semver-major updates of `Microsoft.EntityFrameworkCore*`, `Microsoft.AspNetCore.*`,
-  `Microsoft.Extensions.*`, `Microsoft.OpenApi`, `Npgsql.EntityFrameworkCore.PostgreSQL`, `HotChocolate*` and
-  `NJsonSchema*`, whose packages share one version and move together, in the `dotnet` group
-  or, for Microsoft's patch, by hand ([Routines](#routines)), are ignored, and so are those of five packages whose
-  majors follow one of them: `dotnet-ef`, the local tool pinned to EF Core's version; `NSwag.*`, which the tests take and whose majors
-  move with NJsonSchema's; `Swashbuckle.AspNetCore*`, whose next major moves to `Microsoft.OpenApi` 3;
-  `Serilog.Extensions.Logging`, which only the tests use and whose majors follow .NET's, each built on the
-  `Microsoft.Extensions.Logging` of its major; and `System.Security.Cryptography.Pkcs`, a test-only pin on .NET's
-  version line whose next major targets `net10.0` too, removed once `Microsoft.Data.SqlClient` asks for a patched
-  version. The same goes for every other dependency `.github/shipped-dependencies` lists, test-only packages of the
-  same families moving with them (`xunit.v3*`, `protobuf-net*`, `Microsoft.Azure.Functions.Worker*`,
-  `ModelContextProtocol*`), and for the minors of `Microsoft.CodeAnalysis.CSharp*` too: its `major.minor` is the
-  oldest compiler that loads the generator, which a minor raises as a major does (#190). Dependabot no longer proposes
-  those majors, so check the shipped dependencies for one before each stable release. A new major is supported by a
-  decision, a dependency floor or a target framework
-  ([ADR-0010](adr/0010-version-every-package-in-lockstep-independently-of-dotnet.md)), never by a bump. Dependabot's
-  NuGet updater applies these rules to security updates too: a security fix that exists only on a new major of one of
-  them opens no pull request, and its alert stays open. Treat it as a deliberate migration under ADR-0010. A fix on the
-  current major opens at once.
-- **Families in groups of their own.** `xunit.v3*`, `Microsoft.CodeAnalysis*`, `HotChocolate*` and
-  `ModelContextProtocol*` require one another at exactly one version, so a bump of some of them without the rest fails
-  the restore with NU1608 (#189). Each family's minor and patch updates come in a pull request of their own, ahead of
-  the `dotnet` group, so that a red family holds back no other update. A group does not make Dependabot update every
-  member: if one is left behind, bump the family by hand, in one commit, and check it with `dotnet restore`.
-- **`fix(deps)` for what ships.** Dependabot takes one `nuget` entry per directory, so every NuGet pull request opens
-  as `chore(deps)`, unless Dependabot groups it, as #166, which then carries no prefix and has to be retitled by hand
-  (the grouped security update below). `dependabot-auto-merge.yml` retitles it `fix(deps): …` when it updates a
-  dependency listed in
-  `.github/shipped-dependencies`, and `fix(deps)!: …` when that update is a new major, so that merging it releases a
-  patch, or a breaking change. The list holds the dependencies the nuspecs name, plus `Microsoft.CodeAnalysis.CSharp`
-  and `PolySharp`, compiled into the generator; a step of `ci.yml` fails when it no longer matches the packed
-  nuspecs. That workflow runs on `pull_request` (GitHub blocks `pull_request_target` by default in public repositories
-  from 2026-12-02), with a read-only token its job raises to `contents: write` and `pull-requests: write`; its guards
-  keep it to Dependabot's own branches of this repository, and it only ever checks out the base branch, sparsely,
-  never the pull request's code. A grouped pull request that mixes shipped and test-only dependencies becomes one `fix(deps)`.
-- **A security update that pins a new transitive dependency.** Dependabot can fix a vulnerable transitive dependency
+- **Three days of release age.** A version is proposed once it has been public for three days, so that a broken or
+  compromised release has time to be pulled first. Vulnerability fixes skip it and open at once.
+- **Renovate merges non-majors itself.** Minor, patch, digest and lock file updates merge as soon as the checks of the
+  `main` ruleset pass, by Renovate's App, which the `main-human-gates` ruleset exempts: no rebase, no review. Majors
+  wait for you: read the release notes, then squash-merge.
+- **`fix(deps)` for what ships.** `renovate.json`'s "Shipped" rule titles an update of a package of
+  `.github/shipped-dependencies` `fix(deps): …`, in a pull request of its own, so that merging it releases a patch;
+  every other update is `build(deps): …` and releases nothing. The list holds the dependencies the nuspecs name, plus
+  `Microsoft.CodeAnalysis.CSharp` and `PolySharp`, compiled into the generator; a step of `ci.yml` fails when it no
+  longer matches the packed nuspecs, or when `renovate.json`'s rule names other packages. A major of a shipped package
+  that breaks consumers is retitled `fix(deps)!: …` before it merges, which releases a minor while the version is 0.x.
+- **No framework major.** The majors of `Microsoft.EntityFrameworkCore*`, `Microsoft.AspNetCore.*`,
+  `Microsoft.Extensions.*`, `Microsoft.OpenApi`, `Npgsql.EntityFrameworkCore.PostgreSQL`, `HotChocolate*`,
+  `NJsonSchema*` and the packages whose majors follow them (`dotnet-ef`, `NSwag.*`, `Swashbuckle.AspNetCore*`,
+  `Serilog.Extensions.Logging`, `System.Security.Cryptography.Pkcs`), of every other shipped dependency and of the
+  test-only packages of their families, are disabled in `renovate.json`, and so are the minors of
+  `Microsoft.CodeAnalysis.CSharp*`: its `major.minor` is the oldest compiler that loads the generator (#190). A new
+  major is supported by a decision, a dependency floor or a target framework
+  ([ADR-0010](adr/0010-version-every-package-in-lockstep-independently-of-dotnet.md)), never by a bump, so check the
+  shipped dependencies for one before each stable release. A vulnerability fixed only on a new major opens no pull
+  request, and its alert stays open: treat it as a deliberate migration under ADR-0010.
+- **Families in groups of their own.** `xunit.v3*`, `Microsoft.CodeAnalysis*`, `HotChocolate*`,
+  `ModelContextProtocol*`, `Microsoft.Azure.Functions.Worker*`, `protobuf-net*`, `NJsonSchema*` with `NSwag.*`, and
+  Confluent's packages with `librdkafka.redist`, require one another at one version, so a bump of some without the rest
+  fails the restore (NU1608, #189; NU1605). Each family comes in a pull request of its own, `fix(deps)` when it holds a
+  shipped package.
+- **Microsoft's servicing in one pull request.** The ".NET servicing" group moves ASP.NET Core, EF Core, the
+  `Microsoft.Extensions.*` packages, Npgsql's provider, `System.Security.Cryptography.Pkcs` and `dotnet-ef` together,
+  the `Microsoft.Extensions.Options` and `Microsoft.Extensions.DependencyInjection.Abstractions` pins among them: an
+  update asking for a later version of either no longer fails its restore with NU1109, as the .NET advisories of
+  2026-10-13 did under Dependabot.
+- **A vulnerability update that pins a new transitive dependency.** Renovate can fix a vulnerable transitive dependency
   of a shipped package by adding a `<PackageVersion>` to `Directory.Packages.props`, which transitive pinning makes a
   dependency of the package. If `.github/shipped-dependencies` does not name it yet, the pull request opens as
-  `chore(deps)` with auto-merge queued, unless Dependabot groups it, as #166, which then carries no prefix, and
-  the `build` job, and so **build and test**, fails on the list. `dependabot-auto-merge.yml` reads
-  the list from the base branch and ignores events you cause, so it cannot retitle the pull request. In this order:
-  retitle it yourself, `fix(deps): …`, or `fix(deps)!: …` when it crosses a major; then push the list line to its
-  branch. The title you set holds, and the auto-merge still queued squashes the pull request under it once CI is
-  green. Do not merge the list line in a pull request of its own: nothing on `main` ships that ID yet, so the check
-  fails there too. Closing the Dependabot pull request and landing the pin and the line together in a
-  `fix(deps): pin <id> to <version>` of your own works as well.
-- **An update that needs a transitive pin moved.** `Microsoft.Extensions.Options` and
-  `Microsoft.Extensions.DependencyInjection.Abstractions` are pinned in `Directory.Packages.props` and bumped by hand,
-  as the list below says. When the new version of a package asks for a later version of either, the update, a security
-  update or the `dotnet` group's patch alike, fails its restore with NU1109 ("Detected package downgrade … to centrally
-  defined …"), Dependabot logs it and opens no pull request for it, and a security alert stays open. That is how the
-  .NET advisories of 2026-10-13 went: SignalR's MessagePack hub protocol 10.0.13 brings
-  `Microsoft.AspNetCore.SignalR.Common` 10.0.13, which asks for `Microsoft.Extensions.Options` 10.0.13; Entity Framework
-  Core 10.0.13 reaches it through `Microsoft.Extensions.Logging` and `Microsoft.Extensions.Caching.Memory` 10.0.13. Move
-  the pins with it by hand, with the rest of the framework's patch so that the Microsoft packages stay on one version
-  ([Routines](#routines)), in a `fix(deps)` commit of your own when a shipped package's floor moves.
-- **A grouped security update can open with no prefix.** Dependabot's NuGet security run of 2026-10-14 opened its fix as
-  one pull request titled after a group, "Bump the nuget group with 1 update", without the `chore(deps)` prefix (#166,
-  the `System.Security.Cryptography.Pkcs` pin), while the site's npm security updates have opened one per package, with
-  their prefix (#145, `chore(deps): Bump http-cache-semantics from 4.2.0 to 4.3.0 in /website`). Such a pull request
-  fails its **conventional commits** check, and a squash would put its title on `main`. `dependabot-auto-merge.yml`
-  replaces only a title that starts with `chore(deps): `, so it neither retitles one that updates a shipped dependency
-  `fix(deps)`, which would then land under the group's title and release nothing, nor gives one that does not a prefix
-  at all; it still queues auto-merge, which waits on that red check, one the `Default` ruleset requires, so the pull
-  request never merges by itself. Retitle it by hand, `fix(deps): …` or `chore(deps): …` as
-  `.github/shipped-dependencies` decides, since its title becomes the squashed commit, and squash it through the bypass.
+  `build(deps)` and the `build` job, so **build and test**, fails on the list. Push the line to the list and to
+  `renovate.json`'s "Shipped" rule on its branch, then retitle the pull request `fix(deps): …`: Renovate titled it from
+  the base branch's configuration. Never land the line in a pull request of its own: nothing on `main` ships that ID
+  yet, so the check fails there too.
+- **The workflow lockfile.** Renovate moves an action's SHA pin and its comment, and tries to regenerate
+  `.github/workflows/actions.lock`, a support still experimental. A pull request that leaves the lockfile stale fails
+  `workflows`: check it out, run `gh actions-lock --no-narrow --ignore-local-actions`, commit the lockfile (signed off),
+  and push.
 - **Audit warnings stay errors.** An advisory published anywhere in the graph breaks this build overnight
   ([Routines](#routines)), and that red build is the earliest signal, so `NU1901` to `NU1904` are deliberately not in
   `WarningsNotAsErrors`, which would leave the alerts as the only one. An advisory that has no fix, or that cannot
@@ -320,10 +301,6 @@ Without them the release job stops at its first step, before anything is publish
   development-scoped, and GitHub's preset rule "Dismiss low impact issues for development-scoped dependencies", on by
   default for a public repository, dismisses the alerts on them whose weaknesses all lie in its list. The push
   message's count leaves those out; the alerts page lists them as dismissed.
-- **Squash, always.** Auto-merge squashes minor and patch updates. Merge a major by hand, after reading it, and
-  squash it too: a rebase merge keeps Dependabot's `chore(deps)` commit and releases nothing. A `fix(deps)!` releases
-  a minor while the version is 0.x. Auto-merge is queued once, when Dependabot opens the pull request: **Disable
-  auto-merge** on it holds it, through Dependabot's later rebases, until you merge it yourself.
 - **protobuf-net and the native AOT job.** The application of `tests/NativeAot/AdCodicem.ValueObjects.NativeAot.ProtobufNet`
   publishes the model protobuf-net's generator writes, which warns at each call into a serializer; the job lets through
   the warnings its `aot-warnings.allowed` lists, one extended regular expression per line, and fails on any other. A
@@ -335,11 +312,10 @@ Without them the release job stops at its first step, before anything is publish
   patch that makes Components, Microsoft.JSInterop or another framework assembly warn otherwise fails the job, naming
   the warning: add the line when the warning is the framework's own, never one of this library's assemblies.
 
-Some versions are bumped by hand, because Dependabot never sees them:
+Some versions are bumped by hand, because Renovate never sees them:
 
-- the compatibility island under `tests/Compat` ([below](#the-net-compatibility-island));
-- `Microsoft.OpenApi`, `Microsoft.Extensions.Options` and `Microsoft.Extensions.DependencyInjection.Abstractions`,
-  which `Directory.Packages.props` pins for the packages that pull them transitively;
+- the compatibility island under `tests/Compat` ([below](#the-net-compatibility-island)): `config:recommended` ignores
+  every `tests/` folder, and every other project takes its versions from the root `Directory.Packages.props`;
 - actionlint, which `lint.yml` downloads as a binary: change `ACTIONLINT_VERSION` and `ACTIONLINT_SHA256` together,
   taking the digest of `actionlint_<version>_linux_amd64.tar.gz` from the release's checksums file.
 - the Azurite image the integration suite's Functions fixture names at an exact version
@@ -363,12 +339,12 @@ or in another service and cannot be fixed by a commit.
 |---|---|---|
 | **Private vulnerability reporting**, left enabled | Settings → Code security | `SECURITY.md` links straight to `/security/advisories/new`. With reporting disabled that link 404s and the policy tells a reporter to do something they cannot. |
 | **OpenSSF Best Practices entry** | [bestpractices.dev](https://www.bestpractices.dev/) → sign in with GitHub → add `https://github.com/AdCodicem/AdCodicem.ValueObjects` | The `CII-Best-Practices` check is looked up by repository URL. Creating the entry scores *InProgress*; answering the questionnaire honestly reaches *Passing*, which is the realistic ceiling for a single-maintainer project. |
-| **Weekly `github-actions` Dependabot updates**, left enabled | `.github/dependabot.yml` | Dependabot raises **no security alerts for actions pinned to a SHA**, only for ones on a floating version. The weekly version update is what replaces that alerting, so switching it off silently removes the safety net the pinning depends on. Its seven-day cooldown delays each update by a week. |
+| **Renovate's action updates**, left enabled | `renovate.json`, the runner `AdCodicem/renovate` | GitHub raises **no security alerts for actions pinned to a SHA**, only for ones on a floating version. Renovate's updates, three days after a release, are what replaces that alerting, so removing the App from this repository silently removes the safety net the pinning depends on. |
 | **Branch protection**, before handing Scorecard a token that can read it | Settings → Rules | The `Branch-Protection` check currently errors and is *excluded from the average*. Giving `scorecards.yml` a `repo_token` with `Administration: Read-only`, or creating an ACTIVE ruleset on `main`, makes it readable — and it then enters the average at the heaviest weight. Its tiers are hard-gated: without "block deletions" and "block force-pushes" nothing above them counts, so enabling the read before the protection exists *lowers* the score rather than raising it. |
 
-One more pin lives in a workflow rather than in Dependabot's reach: actionlint, which `lint.yml` downloads at the
+One more pin lives in a workflow rather than in Renovate's reach: actionlint, which `lint.yml` downloads at the
 version `ACTIONLINT_VERSION` names and checks against `ACTIONLINT_SHA256` before running it. It is bumped by hand
-([Dependabot](#dependabot)).
+([Dependency updates](#dependency-updates)).
 
 One check stays low on purpose. `Code-Review` counts changesets approved by someone other than their author,
 which a single maintainer cannot honestly produce — auto-approving pull requests with a bot would move the
@@ -419,7 +395,8 @@ the packages they publish, and on dispatch, never on a pull request
 main one, and `tests/Compat/Swashbuckle`, which installs `AdCodicem.ValueObjects.Swashbuckle` apart, since Swashbuckle
 10 fails on the `Microsoft.OpenApi` 3 the main project's `Microsoft.AspNetCore.OpenApi` 11 brings; the job runs both,
 the second also when the first fails. The second takes Swashbuckle and `Microsoft.OpenApi` at the package's floors,
-so it has no version to move at a release candidate. Dependabot never sees the island, so it moves by hand:
+so it has no version to move at a release candidate. Renovate never sees the island (`config:recommended` ignores
+`tests/`), so it moves by hand:
 
 - **At each release candidate of .NET 11**, one pull request moves together `tests/Compat/global.json` (the exact SDK
   version), the seven `11.0.0-rc…` packages of `tests/Compat/Directory.Packages.props`
@@ -431,7 +408,7 @@ so it has no version to move at a release candidate. Dependabot never sees the i
   the new release candidate yet, the SDK and the five ASP.NET Core packages move alone, and EF Core's two packages and
   Npgsql's provider follow together once it has: the island is on the RC2 SDK and ASP.NET Core packages, EF Core and
   Npgsql on RC1, since 2026-10-14.
-- **When an advisory names a release candidate's package**, nothing flags it. Dependabot raises no alert, the island
+- **When an advisory names a release candidate's package**, nothing flags it. GitHub raises no alert, the island
   being out of its graph, and the island's restore does not fail either: nuget.org's audit data closes the release
   candidate's range at its bare label, `[11.0.0-preview.5, 11.0.0-rc.1]` for GHSA-86xp-94pg-8r6r, and NuGet sorts that
   label below every build published under it, `11.0.0-rc.1.26425.128` among them. So the island's RC1 build of
@@ -447,16 +424,18 @@ so it has no version to move at a release candidate. Dependabot never sees the i
 - **When .NET 12 previews arrive**, moving the island to the next major, or adding a second one, is a decision of its
   own. Renaming the job changes the name of its check, which no ruleset requires.
 - **AutoFixture, Bogus and FsCheck move with the root `Directory.Packages.props`**, where their pins are the test-data
-  packages' dependency floors: the island references them directly at those floors, so a Dependabot bump of a root pin
+  packages' dependency floors: the island references them directly at those floors, so a Renovate bump of a root pin
   left behind here fails the island's restore (NU1605, a downgrade), as FsCheck 3.5.0 did the release of 2026-10-29.
 - **`librdkafka.redist` moves with `Confluent.SchemaRegistry.Serdes.Json`**, in the island as in the repository's
-  `Directory.Packages.props`, where Dependabot's `dotnet` group moves them together: the island and the unit suite's
+  `Directory.Packages.props`, where `renovate.json`'s Confluent group moves them together: the island and the unit suite's
   `tests/AdCodicem.ValueObjects.UnitTests.Serialization` reference the Kafka client's native library only to leave it
   out of their output, and `Confluent.Kafka` asks for its own version of it or later, so a pin left behind fails the
   restore (NU1605).
 
-Two services walk the repository rather than the solution, and do see it. CodeQL's default setup downloads every SDK
-a `global.json` names, the island's release candidate included, and analyses its code. GitHub's automatic dependency
-submission restores every project file from the root with the .NET 10 SDK and fails on the first restore that fails:
-each of the island's project files leaves itself empty on an SDK that cannot target `net11.0`, so that restore
-succeeds with nothing to submit. Watch both after a change to one of them.
+Two services walk the repository rather than the solution, and do see it. CodeQL (`codeql.yml`, build mode `none`)
+reads every C# file, the island's included, without restoring anything. GitHub's automatic dependency submission
+restores every project file from the root and fails on the first restore that fails: on the .NET 10 SDK each of the
+island's project files left itself empty, being unable to target `net11.0`, so that restore succeeded with nothing to
+submit. Since the root moved to SDK 11 the island's projects target `net11.0` there too, and their restore needs the
+packed packages of `artifacts/packages`, which the submission does not have: check the dependency graph's submission
+after the first push to `main`, and watch both after a change to one of them.

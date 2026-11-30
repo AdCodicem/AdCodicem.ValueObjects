@@ -71,19 +71,25 @@ pip install pre-commit
 pre-commit install
 ```
 
-installs a `pre-commit` and a `commit-msg` hook that also run in CI:
+installs a `pre-commit` hook, which CI also runs over every file, and a `commit-msg` hook:
 
-- committed files must stay usable on a case-insensitive, no-symlink Windows checkout;
-- commit messages must follow [Conventional Commits](https://www.conventionalcommits.org/).
+- committed files must stay usable on a case-insensitive, no-symlink Windows checkout, end in a newline, and hold no
+  secret (gitleaks);
+- your commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) by habit.
 
-A pull request lands with *Rebase and merge*, so that each of its commits reaches the changelog, and GitHub rebases
-at most 100 commits: past that it refuses, and its web UI blames conflicts that do not exist. Keep a pull request to
-100 commits or fewer, and split larger work into pull requests stacked on one another.
+Sign off every commit (`git commit -s`), which certifies the
+[Developer Certificate of Origin](https://developercertificate.org): the DCO check refuses a pull request with an
+unsigned commit.
 
-Three checks must pass before a pull request merges: **build and test**, which fails unless every job of the run
-succeeds; **workflows**, which runs [actionlint](https://github.com/rhysd/actionlint) over every workflow,
-including those that never run on a pull request; and **conventional commits**, which checks every commit message of
-the pull request. Every pull request runs all of CI, whatever it changes, in about six minutes: the build, every test
+A pull request is squash-merged, and its title becomes the one commit that reaches `main` and the changelog: it must
+be a Conventional Commit that says what the change ships.
+
+Five checks must pass before a pull request merges, and the branch must be up to date with `main`: **build and test**,
+which fails unless every job of the run succeeds, the DCO and the dependency review included; **workflows**, which runs
+[actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://docs.zizmor.sh/) over every workflow, including
+those that never run on a pull request, and checks the workflow lockfile; **pr-title**, the title's Conventional
+Commit; **pre-commit**, every hook over every file; and **CodeQL**, which fails on a new alert of error or high
+severity. Every pull request runs all of CI, whatever it changes, in about six minutes: the build, every test
 suite, the compiled model, the pack and its checks, and two heavier jobs. **native AOT** publishes an application
 using every AOT-compatible package but HotChocolate's and protobuf-net's with native AOT, and protobuf-net's
 compile-time model in an application of its own, and fails on a trimming or AOT warning, the known ones of

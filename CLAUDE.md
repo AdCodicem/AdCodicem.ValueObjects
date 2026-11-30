@@ -10,7 +10,7 @@ one package or one suite live in a `CLAUDE.md` of its own, next to the code (see
   boundary as its underlying type: an IBAN is a JSON string, a `VARCHAR`, a query-string parameter, never a wrapper
   object. Consumers write the value objects; this repository ships the frame.
 - `README.md` is the authoring surface, `benchmarks/README.md` the measurements behind the design, `docs/adr/` the
-  decisions, `docs/maintaining.md` the maintainer runbook (previews, releases, settings, Dependabot), `website/` the
+  decisions, `docs/maintaining.md` the maintainer runbook (previews, releases, settings, dependency updates), `website/` the
   published documentation, which reorganises the same material. Edit the source of truth first (README, a `CLAUDE.md`,
   the benchmark numbers), then the matching page under `website/docs/` (`website/CLAUDE.md`).
 - The consumer agent skill lives in the AdCodicem/skills marketplace (`plugins/dotnet/skills/value-objects/`,
@@ -32,7 +32,7 @@ Claude Code loads a nested `CLAUDE.md` when it reads a file under its folder.
   projects, plus `tests/NativeAot/`, `tests/Compat/`, `tests/Fixtures/`. Core's,
   `tests/AdCodicem.ValueObjects.UnitTests/CLAUDE.md`, holds the conventions of the whole unit suite, but Claude Code
   loads it only under core's folder: read it before editing another family's project.
-- `.github/CLAUDE.md` for workflows, scripts, Dependabot and release mechanics; `website/CLAUDE.md` for the site.
+- `.github/CLAUDE.md` for workflows, scripts, Renovate and release mechanics; `website/CLAUDE.md` for the site.
 - Record a new trap in the nearest of these files; at the root only when it crosses packages. One rule per bullet: the
   fact or the instruction, then why in one clause, with exact identifiers. Where a document already explains it, keep
   the one-line rule and point to the document.
@@ -277,19 +277,27 @@ Native AOT and the compiled model: `tests/NativeAot/CLAUDE.md`. The .NET 11 comp
 - **One Roslyn, in `Directory.Packages.props`.** `Microsoft.CodeAnalysis.CSharp` 4.14.0 is the API the generator is
   built against, the oldest compiler a consumer may use: never raise it to follow a dependency. The unit suite's
   projects take it too.
-- **Required checks are job names**: `build and test` (`ci.yml`), `workflows` and `conventional commits` (`lint.yml`).
-  Renaming one leaves every pull request waiting for a check that never reports. `build and test` is `ci.yml`'s
-  aggregator (`gate`) over every job it runs: `families`, `format`, `unit` (a job per family, reported as
-  `unit (<family>)`), `build`, `release-tooling` and `heavy` (`.github/CLAUDE.md`). The heavy jobs never become one:
+- **Required checks are job names**: `build and test` (`ci.yml`), `pr-title`, `workflows` and `pre-commit`
+  (`lint.yml`), and `CodeQL` (`codeql.yml`), required by the `main` and `main-human-gates` rulesets. Renaming one leaves
+  every pull request waiting for a check that never reports. `build and test` is `ci.yml`'s aggregator (`gate`) over
+  every job it runs: `families`, `format`, `unit` (a job per family, reported as `unit (<family>)`), `build`,
+  `release-tooling`, `heavy`, `dco` and `dependency-review` (`.github/CLAUDE.md`). The heavy jobs never become one:
   `native AOT`, `integration tests` and `compat (.NET 11)` run in `heavy.yml`, on every pull request but compat, after
   every push to `main`, and before every preview and stable release (ADR 0016).
-- **No NuGet lock files.** `Microsoft.SourceLink.GitHub` is referenced only under `GITHUB_ACTIONS == 'true'`, so the
-  runner's package graph differs from a laptop's and `--locked-mode` fails with NU1004 (ADR 0004).
-- **A pull request of more than 100 commits cannot be rebase-merged**, and `main` takes a linear history landed with
-  *Rebase and merge*, so that semantic-release reads every commit. Past 100, GitHub answers `rebaseable: false` and the
-  web UI blames conflicts that do not exist; squashing folds every `fix` and `feat` into one changelog line. Count with
-  `git rev-list --count origin/main..HEAD` and stack pull requests past 100; CI runs only on a pull request targeting
-  `main`.
+- **No NuGet lock files.** `global.json` rolls forward to the latest SDK 11 feature band, whose implicit framework
+  references move with it, so a locked restore breaks on an SDK update; exact versions, NuGet audit and Renovate's
+  release age cover the same risk (ADR 0004, ADR 0017).
+- **A pull request is squash-merged; its title is the commit.** semantic-release reads the title, so it must be a
+  Conventional Commit that says what ships (`pr-title` checks it): `feat`, `fix`, `perf`, or `build(pack)` and
+  `docs(readme)` release; the commits inside the branch may be anything (ADR 0017).
+- **Sign off every commit** (`git commit -s`): the `dco` job refuses a pull request with a commit whose author did not
+  sign it off, GitHub Apps' commits aside (CONTRIBUTING.md, GOVERNANCE.md).
+- **Renovate updates the dependencies** (`renovate.json`, extending `AdCodicem/renovate-config`); Dependabot keeps the
+  alerts only. `fix(deps)` for what ships, `build(deps)` for the rest; framework majors and the Roslyn minors stay off.
+  Rules: `.github/CLAUDE.md`, Package inputs and shipped dependencies.
+- **Workflows are locked**: actions pinned by SHA with the version in a comment, `permissions: {}` at the top, and
+  `.github/workflows/actions.lock` regenerated with `gh actions-lock --no-narrow --ignore-local-actions` after any
+  `uses:` change (`.github/CLAUDE.md`, Workflows).
 
 ## Testing
 

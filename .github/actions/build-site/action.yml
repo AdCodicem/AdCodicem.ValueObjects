@@ -2,8 +2,8 @@
 # set of steps, so that what a pull request builds is what a deployment builds.
 #
 # The caller checks the repository out first, with its tag history (fetch-depth: 0): MinVer runs when DocFX
-# builds the projects under src/. The actions below are pinned like those of the workflows, and the
-# github-actions entry of .github/dependabot.yml lists this directory so that Dependabot keeps them current.
+# builds the projects under src/. The actions below are pinned like those of the workflows, and Renovate keeps
+# them current with them.
 name: build the documentation site
 description: >-
   Generates the API reference from the XML doc comments under src/ with DocFX, then builds the Docusaurus

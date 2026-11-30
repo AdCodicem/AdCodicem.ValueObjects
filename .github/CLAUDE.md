@@ -1,6 +1,6 @@
 # .github — workflows, scripts, release mechanics
 
-The runbook (one-time settings, routines, the Dependabot procedure) is `docs/maintaining.md`; the reasoning is ADR 0003
+The runbook (one-time settings, routines, dependency updates) is `docs/maintaining.md`; the reasoning is ADR 0003
 (stable track), 0009 (previews) and 0004 (supply chain). This file holds what an edit here must not break.
 
 ## Previews (`preview.yml`)
@@ -70,7 +70,8 @@ The runbook (one-time settings, routines, the Dependabot procedure) is `docs/mai
 - `release.yml`'s `complete` input (a tag) skips every job but `resume`, `attest provenance` and `publish
   documentation`, which attest and publish that tag's draft from its own assets: the way back from a release that failed
   after semantic-release's publish step, which neither a re-run nor a new dispatch reaches (`docs/maintaining.md`).
-- `@semantic-release/github` comments on no pull request (`successCommentCondition: false`): its success step reads
+- `@semantic-release/github` comments on no pull request or issue (`successCommentCondition` and
+  `failCommentCondition` false): its success step reads
   every pull request a released commit came from, GitHub answers 422 for one with too many files changed (#227), and
   the failure, after the push and the draft, skips `attest provenance` and the documentation (the 0.3.0 release).
 - `v0.1.0` is a baseline tag placed by hand, not a release (no `0.1.0` package exists): semantic-release ignores
@@ -82,49 +83,64 @@ The runbook (one-time settings, routines, the Dependabot procedure) is `docs/mai
   READMEs included; `src/**/AnalyzerReleases.*.md` and `src/**/CLAUDE.md` excluded), `icon.png`, the root
   `Directory.Build.*` files, `global.json`, `nuget.config`, `.gitattributes`, `scripts/release-pack.sh`, and
   `Directory.Packages.props`: any change outside its `<PackageVersion>` elements, and the `<PackageVersion>` of any
-  package in the restore graph of `src/`, build-time ones included (MinVer, SourceLink, PolySharp, Roslyn). That is wider
-  than `shipped-dependencies`, so a `chore(deps)` bump of MinVer still publishes a preview. Add anything else that
+  package in the restore graph of `src/`, build-time ones included (MinVer, PolySharp, Roslyn). That is wider
+  than `shipped-dependencies`, so a `build(deps)` bump of MinVer still publishes a preview. Add anything else that
   changes a package's bytes or metadata, or it never reaches a preview.
-- `shipped-dependencies` must match the packed nuspecs: `ci.yml` (`scripts/shipped-dependencies-check.sh`) fails on a
-  nuspec dependency the list lacks or a line matching nothing. `dependabot-auto-merge.yml` retitles a pull request
-  updating a listed dependency `fix(deps):`, or `fix(deps)!:` across a major. It runs on `pull_request`, never
-  `pull_request_target`, which GitHub blocks by default in public repositories from 2026-12-02: the job's
-  `permissions:` raise Dependabot's read-only token, and its guards (author, actor, head repository) keep that token
-  off any branch but Dependabot's own. Dependabot pull requests are squash-merged,
-  so that the title becomes the commit semantic-release reads; a rebase keeps `chore(deps)` and releases nothing.
-- A Dependabot security update pinning a transitive dependency the list does not name yet opens as `chore(deps)` (with
-  no prefix when grouped) and fails `build`, so `build and test`. The workflow reads the list from the base branch and
-  ignores your events, so retitle the pull request `fix(deps): …` first, then push the list line to its branch. Never
-  land the line in a pull request of its own: nothing on `main` ships that ID yet, so the check fails there too.
-- An update needing a later `Microsoft.Extensions.Options` or `Microsoft.Extensions.DependencyInjection.Abstractions`,
-  transitive pins Dependabot never moves, fails its restore with NU1109 and opens no pull request: move those pins by hand
-  with the rest of Microsoft's patch, in a `fix(deps)` commit (`docs/maintaining.md`, Routines).
+- `shipped-dependencies` must match the packed nuspecs, and the root `renovate.json`'s packageRule whose description
+  starts with "Shipped" must name the same IDs: `ci.yml` (`scripts/shipped-dependencies-check.sh`) fails on a nuspec
+  dependency the list lacks, a line matching nothing, or a difference between the two. Renovate titles an update of a
+  listed package `fix(deps):`, every other `build(deps):`; a major of a shipped package that breaks consumers is
+  retitled `fix(deps)!:` by hand before it merges. Every pull request is squash-merged, its title the commit
+  semantic-release reads.
+- A Renovate vulnerability update pinning a transitive dependency the list does not name yet opens as `build(deps)` and
+  fails `build`, so `build and test`. Push the line to the list and to `renovate.json`'s "Shipped" rule on its branch,
+  then retitle it `fix(deps): …`: Renovate titled it from the base branch's configuration. Never land the line in a pull
+  request of its own: nothing on `main` ships that ID yet, so the check fails there too.
+- `renovate.json`'s ".NET servicing" group moves ASP.NET Core, EF Core, the `Microsoft.Extensions.*` packages and
+  Npgsql's provider together, so that an update needing a later `Microsoft.Extensions.Options` or
+  `Microsoft.Extensions.DependencyInjection.Abstractions` (transitive pins) brings them along instead of failing with
+  NU1109. Keep a family that must move together in one group: a partial bump fails the restore (NU1608, #189).
+- The majors of the frameworks and of the libraries the packages are built on are disabled in `renovate.json`
+  (ADR 0010), and the Roslyn minors too: never re-enable one to take an update; move it as a decision.
 
 ## Workflows
 
 - Pin every third-party action to a commit SHA with the release as a same-line comment
-  (`uses: actions/checkout@3d3c42e… # v7.0.1`): Dependabot derives the semver bump from the comment, and a pin without one
-  falls out of the `actions` group and may auto-merge as a non-major. Dependabot's `github-actions` entry lists
-  `/.github/actions/*` beside `/`, since it does not look into a composite action's folder.
+  (`uses: actions/checkout@3d3c42e… # v7.0.1`): Renovate derives the version from the comment, and the "require actions
+  pinned to a full-length commit SHA" policy refuses a tag. Every workflow starts from `permissions: {}`, each job
+  granting what it needs, and every checkout that pushes nothing sets `persist-credentials: false` (zizmor).
+- `workflows/actions.lock` locks every action, the ones composite actions call included, and `lint.yml`'s `workflows`
+  job fails when it is stale. Regenerate it after any `uses:` change with
+  `gh actions-lock --no-narrow --ignore-local-actions` (extension `github/gh-actions-lock`): without `--no-narrow` the
+  tool rewrites every SHA pin into a tag, which the policy above refuses; `--ignore-local-actions` keeps
+  `./.github/actions/build-site`, whose own pins are SHAs (the `$/` form it offers, actionlint 1.7.12 rejects). Never
+  edit the file by hand; a Renovate pull request that leaves it stale stays red until someone runs the command.
 - `codecov/codecov-action`, `ossf/scorecard-action` and `github/codeql-action` publish annotated tags: re-pin with
   `git ls-remote <repo> 'refs/tags/vX.Y.Z^{}'`. Without `^{}` you get the tag object's SHA, which GitHub refuses.
 - A local reusable workflow (`./.github/workflows/deploy-docs.yml`) or action (`./.github/actions/build-site`) stays
   unpinned: GitHub rejects `@ref` on either.
 - actionlint is a downloaded binary, not an action: bump `ACTIONLINT_VERSION` and `ACTIONLINT_SHA256` together in
-  `lint.yml`'s `workflows` job, the digest taken from the release's checksums file; Dependabot never updates it.
+  `lint.yml`'s `workflows` job, the digest taken from the release's checksums file; Renovate never updates it (no
+  `# renovate:` comment, since it would move the version without the digest). `zizmor.yml` disables one audit, with
+  its reason: fix any other finding rather than silence it.
   `actionlint.yaml` silences `queue: max`, which actionlint does not know yet, in `deploy-docs.yml` and `preview.yml`.
 - Trusted Publishing is keyed on a workflow file and an environment (`preview.yml` with `nuget`, `release.yml` with
   `nuget-stable`): change the nuget.org policy before renaming either file or moving its publish job.
-- Required checks are job names: `build and test` (`ci.yml`), `workflows` and `conventional commits` (`lint.yml`). Never
-  rename them without updating the `Default` ruleset. No job of `heavy.yml` is one, nor ever becomes one (ADR 0013).
+- Required checks are job names: `build and test` (`ci.yml`), `pr-title`, `workflows` and `pre-commit` (`lint.yml`),
+  and `CodeQL`, the code scanning check of `codeql.yml`. Two rulesets require them: `main`, for everyone, not strict,
+  and `main-human-gates`, strict (branch up to date), which the Renovate and release Apps are exempt from. Never rename
+  a job without updating both. No job of `heavy.yml` is one, nor ever becomes one (ADR 0013).
+- `lint.yml` runs on `edited` too, so that a retitled pull request is checked again: `pr-title` holds the title to a
+  Conventional Commit, since the squash commit takes it.
 - Every run of `ci.yml`, a pull request's as a push's, runs every job (ADR 0016): no plan, no path rule, no label. A
   job that only some changes need still runs on all of them; never add a path filter or an `if` on the files changed.
 - `build and test` is `ci.yml`'s `gate` job, an aggregator (ADR 0013, 0016): `if: always()` and `needs` on
   `families`, `format`, `unit` (a matrix over the families, `unit (<family>)` restoring, building and testing that
   family's project of the unit suite alone; `needs` reads the matrix as one job), `build` (every project of the
   solution but the unit suite's, through a solution filter in the runner's temporary folder, then the generator and
-  RDG suites, the compiled model, the pack and their checks), `release-tooling` and `heavy`, failing unless each
-  succeeded, `heavy` aside on a push, which skips it. It counts its `needs` and fails when they are not six: change the
+  RDG suites, the compiled model, the pack and their checks), `release-tooling`, `heavy`, `dco` (every commit of a pull
+  request signed off, GitHub Apps' aside) and `dependency-review` (`dependency-review-config.yml`), failing unless each
+  succeeded, `heavy` aside on a push, which skips it. It counts its `needs` and fails when they are not eight: change the
   count with the list. Never give it an `if` that can skip it, or let it pass a job that failed, was cancelled or was
   skipped: a required check that is skipped reads as a success.
 - `preview.yml` and `release.yml` never call `ci.yml`: they run every suite whole, the integration suite through
@@ -148,7 +164,7 @@ The runbook (one-time settings, routines, the Dependabot procedure) is `docs/mai
 - `scripts/coverage-modules.sh <report> <family>` fails each `unit (<family>)` job whose report misses a package of its
   family, or covers no line of one, the generator and the code fix aside: `build` holds those two to the generator
   suite's report with `--generator`.
-- A job that must block a merge goes into the `gate` job's `needs`, never into the `Default` ruleset: a check per job
+- A job that must block a merge goes into the `gate` job's `needs`, never into the rulesets: a check per job
   would touch the ruleset at every rename (ADR 0013, Rejected).
 - `heavy.yml` holds `native AOT`, `integration tests` (with `compiled-model.sh jit`, the SQL
   Server round trip) and `compat (.NET 11)`. It runs by itself on every push to `main` and on dispatch, and is called
