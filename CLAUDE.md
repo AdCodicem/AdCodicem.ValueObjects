@@ -13,10 +13,10 @@ one package or one suite live in a `CLAUDE.md` of its own, next to the code (see
   decisions, `docs/maintaining.md` the maintainer runbook (previews, releases, settings, Dependabot), `website/` the
   published documentation, which reorganises the same material. Edit the source of truth first (README, a `CLAUDE.md`,
   the benchmark numbers), then the matching page under `website/docs/` (`website/CLAUDE.md`).
-- `skills/value-objects/` is the consumer agent skill, shipped as a Claude Code plugin through `.claude-plugin/`. It is
-  prescriptive only, with no rationale and no numbers. A change to what a consumer writes (an option of
-  `[ValueObject<T>]`, a hook interface, a diagnostic, an error code, an extension method) updates it in the same change;
-  `SkillCoverageTests` catches a missing option, hook, diagnostic or error code, nothing else.
+- The consumer agent skill lives in the AdCodicem/skills marketplace (`plugins/dotnet/skills/value-objects/`,
+  `/dotnet:value-objects`), not here. A change to what a consumer writes (an option of `[ValueObject<T>]`, a hook
+  interface, a diagnostic, an error code, an extension method) needs a pull request there once a release ships it;
+  nothing in this repository checks the skill any more.
 - `TreatWarningsAsErrors` is on repository-wide: any warning fails the build.
 
 ## Where the rest lives

@@ -3,10 +3,9 @@
 *                                   @AdCodicem
 
 # The surface consumers write against. A change here has to stay in step with
-# README.md, website/docs/ and skills/value-objects/ — see CONTRIBUTING.md.
+# README.md, website/docs/ and the agent skill in AdCodicem/skills — see CONTRIBUTING.md.
 /src/AdCodicem.ValueObjects.Abstractions/ @AdCodicem
 /src/AdCodicem.ValueObjects.Generators/   @AdCodicem
-/skills/                                  @AdCodicem
 
 # Release and supply-chain wiring: a change here can publish packages or
 # weaken the checks that guard them.

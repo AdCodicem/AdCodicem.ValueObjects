@@ -20,7 +20,6 @@ tests/        four suites with distinct jobs (see below), the unit suite split i
   Compat/     the packed packages in .NET 11 applications, outside the solution
 samples/      a showcase API exercising the whole chain end to end
 benchmarks/   the measurements behind the design decisions
-skills/       the consumer-facing agent skill, shipped as a Claude Code plugin via .claude-plugin/
 website/      the documentation site (Docusaurus, versioned: docs/ is the preview, versioned_docs/ the releases)
 docs/adr/     architecture decision records
 ```
