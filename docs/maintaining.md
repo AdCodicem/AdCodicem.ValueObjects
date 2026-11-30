@@ -34,8 +34,8 @@ describes the commit it builds. A run with a failed or cancelled job deploys not
   and dispatch again; **Re-run failed jobs** helps only with a job that died before its tests ran. A **repair** run
   tests the base commit, whose code no fix on `main` changes: complete that version instead, with **Re-run failed jobs**
   on the publish job of the run that stopped midway, or by pushing the missing packages of its `packages-<version>`
-  artifact by hand, dependencies first, then dispatch again. A failed test of `heavy / compat (.NET 11)`, or its .NET 11
-  SDK failing to install, only informs until .NET 11 ships ([below](#the-net-compatibility-island)).
+  artifact by hand, dependencies first, then dispatch again. `heavy / compat (.NET 11)` blocks too, a failed test or its
+  .NET 11 SDK failing to install ([below](#the-net-compatibility-island)): fix the island, or the packages, on `main`.
 - **The publish job failed.** Use **Re-run failed jobs** on that run. It pushes the same bytes, already tested and
   attested, and only what nuget.org still lacks. If a newer run has published since, its recheck refuses ("something
   was published since"): dispatch `preview.yml` instead, which decides again.
@@ -87,8 +87,8 @@ offering the higher one as the latest prerelease until a higher version ships.
   if the update landed as `fix(deps)` ([Dependency updates](#dependency-updates)): a `build(deps)` commit gives
   semantic-release nothing to release.
 - **When an advisory is published on a package of the NuGet graph**, every restore turns red once nuget.org's audit
-  data carries it, on `main`, on every pull request that builds and in `preview.yml`, and in the island for a stable
-  package it takes, but not for a release candidate's build ([below](#the-net-compatibility-island)): NuGetAudit reads
+  data carries it, on `main`, on every pull request that builds and in `preview.yml`, and in the island
+  ([below](#the-net-compatibility-island)): NuGetAudit reads
   every package of the graph, transitive ones included, from level `low`, and its warnings (`NU1901` to `NU1904`) are
   errors here, as every warning is (`TreatWarningsAsErrors`). nuget.org updates those files a few times a day at most,
   after GitHub's advisory database, so the Dependabot alerts and the push message show the advisory first: fix it
@@ -211,7 +211,7 @@ to `CHANGELOG.md` for a preview, which has no release of its own (`src/Directory
 |---|---|---|
 | Allow auto-merge | Settings → General → Pull Requests | Nothing in this repository queues it any more: Renovate merges its own pull requests. Keep it for queuing your own. |
 | Squash merging only, with the pull request title and description as the commit; merge commits and rebase merging off | Settings → General → Pull Requests | A pull request lands as its branch's commits rather than its title, which `pr-title` checked and semantic-release reads ([ADR-0017](adr/0017-squash-merge-renovate-and-layered-rulesets.md)). |
-| Ruleset **`main`**: no deletion, no force push, linear history, changes through a squash-merged pull request with its review threads resolved, no approval, required checks **`build and test`** (`ci.yml`), **`pr-title`**, **`workflows`** and **`pre-commit`** (`lint.yml`) and **`CodeQL`** (`codeql.yml`), not strict; the release App bypasses it always, the Admin role through a pull request only | Settings → Rules → Rulesets | A red build, or one that breaks native AOT, can merge, and a red `fix(deps)` would then release a broken patch. The checks are job names: renaming any of these jobs leaves every pull request waiting for a check that never reports. **`build and test`** is `ci.yml`'s aggregator, which fails unless every job it needs succeeded: `families`, `format`, a `unit (<family>)` job per family, the `build` job (the build, the generator and RDG suites, the compiled model and the pack), `release tooling`, `DCO`, `dependency review`, and on a pull request `heavy.yml`'s native AOT and integration jobs ([ADR-0016](adr/0016-run-every-job-on-every-pull-request.md)). A job that must block a merge goes into its `needs`, never into this list. The jobs of `heavy.yml` (`native AOT`, `integration tests`, `compat (.NET 11)`) never join them: they run inside `build and test` on a pull request, compat aside, after the merge, and gate every stable release, and every preview but compat, which gates previews once .NET 11 ships. No workflow reports coverage to GitHub, so no code coverage rule: Codecov's `codecov/patch` and `codecov/project` are the coverage signal ([ADR-0006](adr/0006-coverage-is-a-signal-not-a-goal.md)). No "code scanning results" rule either: it blocks while an analysis runs; the `CodeQL` check gates instead. |
+| Ruleset **`main`**: no deletion, no force push, linear history, changes through a squash-merged pull request with its review threads resolved, no approval, required checks **`build and test`** (`ci.yml`), **`pr-title`**, **`workflows`** and **`pre-commit`** (`lint.yml`) and **`CodeQL`** (`codeql.yml`), not strict; the release App bypasses it always, the Admin role through a pull request only | Settings → Rules → Rulesets | A red build, or one that breaks native AOT, can merge, and a red `fix(deps)` would then release a broken patch. The checks are job names: renaming any of these jobs leaves every pull request waiting for a check that never reports. **`build and test`** is `ci.yml`'s aggregator, which fails unless every job it needs succeeded: `families`, `format`, a `unit (<family>)` job per family, the `build` job (the build, the generator and RDG suites, the compiled model and the pack), `release tooling`, `DCO`, `dependency review`, and on a pull request `heavy.yml`'s native AOT and integration jobs ([ADR-0016](adr/0016-run-every-job-on-every-pull-request.md)). A job that must block a merge goes into its `needs`, never into this list. The jobs of `heavy.yml` (`native AOT`, `integration tests`, `compat (.NET 11)`) never join them: they run inside `build and test` on a pull request, compat aside, after the merge, and gate every preview and stable release. No workflow reports coverage to GitHub, so no code coverage rule: Codecov's `codecov/patch` and `codecov/project` are the coverage signal ([ADR-0006](adr/0006-coverage-is-a-signal-not-a-goal.md)). No "code scanning results" rule either: it blocks while an analysis runs; the `CodeQL` check gates instead. |
 | Ruleset **`main-human-gates`**: the same checks, strict (branch up to date with `main`); the Renovate and release Apps exempt, the Admin role bypassing through a pull request only | Settings → Rules → Rulesets | Two pull requests that each passed can break `main` together. Without the Apps' exemption, Renovate's updates wait for a rebase and a person, and the release job cannot push its changelog commit. |
 | Sign-off on web-based commits required | Settings → General | A merge or an edit made in GitHub's interface carries no `Signed-off-by`, which the `dco` job would refuse on the next pull request touching it. |
 | Actions must be pinned to a full-length commit SHA | Settings → Actions → General | A tag moved upstream changes what runs. Leave "Require lockfile" off until Renovate's support for `actions.lock` is stable. |
@@ -386,7 +386,7 @@ custom message linking ADR 0015. Never unlist them: a deprecation shows in the N
 
 ## The .NET compatibility island
 
-`tests/Compat` installs the packages a commit packs into `net11.0` applications on the .NET 11 release candidate, and
+`tests/Compat` installs the packages a commit packs into `net11.0` applications on .NET 11, and
 `heavy.yml`'s `compat (.NET 11)` job runs it after every push to `main`, before every preview and stable release, on
 the packages they publish, and on dispatch, never on a pull request
 ([ADR-0010](adr/0010-version-every-package-in-lockstep-independently-of-dotnet.md),
@@ -395,32 +395,26 @@ the packages they publish, and on dispatch, never on a pull request
 main one, and `tests/Compat/Swashbuckle`, which installs `AdCodicem.ValueObjects.Swashbuckle` apart, since Swashbuckle
 10 fails on the `Microsoft.OpenApi` 3 the main project's `Microsoft.AspNetCore.OpenApi` 11 brings; the job runs both,
 the second also when the first fails. The second takes Swashbuckle and `Microsoft.OpenApi` at the package's floors,
-so it has no version to move at a release candidate. Renovate never sees the island (`config:recommended` ignores
+so it has no version to move with .NET 11's. Renovate never sees the island (`config:recommended` ignores
 `tests/`), so it moves by hand:
 
-- **At each release candidate of .NET 11**, one pull request moves together `tests/Compat/global.json` (the exact SDK
-  version), the seven `11.0.0-rc…` packages of `tests/Compat/Directory.Packages.props`
-  (`Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.SqlServer`,
-  `Microsoft.AspNetCore.Mvc.NewtonsoftJson`, `Microsoft.AspNetCore.OpenApi`, `Microsoft.AspNetCore.TestHost`,
-  `Microsoft.AspNetCore.SignalR.Protocols.MessagePack`, `Microsoft.AspNetCore.SignalR.Client`),
-  and `Npgsql.EntityFrameworkCore.PostgreSQL`. Npgsql's provider pins EF Core to the exact build it was compiled
-  against, so moving one without the other fails the restore with NU1107. When Npgsql has not published its build for
-  the new release candidate yet, the SDK and the five ASP.NET Core packages move alone, and EF Core's two packages and
-  Npgsql's provider follow together once it has: the island is on the RC2 SDK and ASP.NET Core packages, EF Core and
-  Npgsql on RC1, since 2026-10-14.
-- **When an advisory names a release candidate's package**, nothing flags it. GitHub raises no alert, the island
-  being out of its graph, and the island's restore does not fail either: nuget.org's audit data closes the release
-  candidate's range at its bare label, `[11.0.0-preview.5, 11.0.0-rc.1]` for GHSA-86xp-94pg-8r6r, and NuGet sorts that
-  label below every build published under it, `11.0.0-rc.1.26425.128` among them. So the island's RC1 build of
-  `Microsoft.AspNetCore.SignalR.Protocols.MessagePack` restored clean, though GitHub's advisory covers it until RC2,
-  which fixes it. Check the advisories of Microsoft's patch day against `tests/Compat/Directory.Packages.props` by hand.
-- **When .NET 11 ships** (expected around 2026-11-10, not confirmed):
-  - `global.json` becomes `"version": "11.0.100"`, `"rollForward": "latestFeature"`, `"allowPrerelease": false`,
-    after which `setup-dotnet` installs the latest 11.0 SDK by itself;
-  - the eight packages move to `11.0.0`, Npgsql's provider included;
-  - `compat (.NET 11)` blocks previews from then on: set `compat-blocks: true` on `preview.yml`'s `heavy` job. It
-    stays out of the required status checks and off pull requests, and informs only on `main`
-    ([ADR-0013](adr/0013-run-a-targeted-pull-request-ci-and-the-heavy-jobs-before-a-release.md)).
+- **At each servicing release of .NET 11** (Microsoft's patch day), one pull request moves the eight .NET 11 packages
+  of `tests/Compat/Directory.Packages.props` (`Microsoft.EntityFrameworkCore.Sqlite`,
+  `Microsoft.EntityFrameworkCore.SqlServer`, `Microsoft.AspNetCore.Mvc.NewtonsoftJson`, `Microsoft.AspNetCore.OpenApi`,
+  `Microsoft.AspNetCore.TestHost`, `Microsoft.AspNetCore.SignalR.Protocols.MessagePack`,
+  `Microsoft.AspNetCore.SignalR.Client`, `Npgsql.EntityFrameworkCore.PostgreSQL`) to their new patch, each once it is
+  published. Npgsql's provider takes EF Core `[11.0.0, 12.0.0)`, so EF Core's two packages move without it, and Npgsql's
+  provider when Npgsql publishes its own patch; its release candidates pinned EF Core's exact build, which held the
+  island on mixed release candidates until the general availability. `tests/Compat/global.json` needs no change:
+  `"version": "11.0.100"` with `"rollForward": "latestFeature"` and `"allowPrerelease": false` lets `setup-dotnet`
+  install the latest 11.0 SDK by itself.
+- **When an advisory names one of the island's packages**, the island's restore fails (NuGetAudit, its warnings errors
+  as everywhere), on `main` and before the next preview or stable release, which it blocks; GitHub raises no alert, the
+  island being out of its graph. Move the package to its fixed patch.
+- **Since .NET 11 shipped** (2026-11-10), the island runs its SDK and its `11.0.0` packages, and `compat (.NET 11)`
+  blocks previews as it blocks stable releases (`compat-blocks: true` on `preview.yml`'s `heavy` job). It stays out of
+  the required status checks and off pull requests, and informs only on `main`
+  ([ADR-0013](adr/0013-run-a-targeted-pull-request-ci-and-the-heavy-jobs-before-a-release.md)).
 - **When .NET 12 previews arrive**, moving the island to the next major, or adding a second one, is a decision of its
   own. Renaming the job changes the name of its check, which no ruleset requires.
 - **AutoFixture, Bogus and FsCheck move with the root `Directory.Packages.props`**, where their pins are the test-data

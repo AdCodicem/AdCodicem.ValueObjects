@@ -1,7 +1,7 @@
 # tests/Compat — the .NET compatibility island
 
 The thirty-two packages exactly as packed, installed from `artifacts/packages` at one fresh version into `net11.0`
-applications on the .NET 11 release candidate. It checks the packages, not the code. Runbook:
+applications on .NET 11. It checks the packages, not the code. Runbook:
 `docs/maintaining.md`, "The .NET compatibility island".
 
 ```bash
@@ -14,19 +14,23 @@ cd tests/Compat && dotnet test --project AdCodicem.ValueObjects.CompatTests.cspr
 dotnet test --project Swashbuckle/AdCodicem.ValueObjects.CompatTests.Swashbuckle.csproj -p:AdCodicemVersion=$v   # no Docker
 ```
 
-- Invisible to the root tooling: its own `global.json` (the RC SDK CI installs exactly; `rollForward: latestFeature` lets a
-  later 11.0 SDK run it locally), `Directory.Build.props`, `Directory.Build.targets`, `Directory.Packages.props` and
-  `nuget.config`, in no solution. The root build, coverage and Renovate (`config:recommended` ignores `tests/`) never
-  see it; `ci.yml`'s format job (`dotnet format whitespace . --folder`) checks its `.cs` files against the root
+- Invisible to the root tooling: its own `global.json` (SDK 11.0.100, `rollForward: latestFeature` and no prerelease,
+  so CI and a laptop take the latest 11.0 SDK), `Directory.Build.props`, `Directory.Build.targets`,
+  `Directory.Packages.props` and `nuget.config`, in no solution. The root build, coverage and Renovate
+  (`config:recommended` ignores `tests/`) never see it; `ci.yml`'s format job (`dotnet format whitespace . --folder`) checks its `.cs` files against the root
   `.editorconfig`. Run it from this folder, so that its own `global.json` selects the SDK.
 - Tools that walk the repository do see it: CodeQL reads its sources (build mode `none`), and GitHub's dependency
   submission restores it from the root, which is why its project files leave themselves empty on an SDK that cannot
   target `net11.0`. The root now pins SDK 11, which can: watch the submission (`docs/maintaining.md`).
 - Transitive pinning is off, so the packages' dependency floors meet the next major as an application's would.
-- Its SDK and its .NET 11 packages are bumped by hand, together. Npgsql's provider pins EF Core exactly, so EF Core follows
-  Npgsql's release candidate, not the SDK's: bump them in the same change.
+- Its .NET 11 packages are bumped by hand at each servicing release; the SDK follows by itself. Npgsql's provider takes
+  EF Core `[11.0.0, 12.0.0)`, so EF Core's patches need no Npgsql release; the release candidates were pinned exactly.
 - AutoFixture, Bogus and FsCheck are pinned at the test-data packages' floors, the root `Directory.Packages.props` pins,
-  which Renovate moves without this file: bump them here in the same change, or the restore fails with NU1605.
+  which Renovate moves without this file: bump them here in the same change, or the restore fails with NU1605. So does
+  the `xunit.v3` family: `AdCodicem.ValueObjects.Testing` takes its exact version (NU1608 otherwise).
+- A root bump of a library a package depends on reaches the island through that package's floor, so a behaviour change
+  that updates the unit suite updates the island's test too: HotChocolate 16.7 moved a refused variable's path to
+  `extensions.inputPath`, which `GraphQLTests` missed until the move to .NET 11's release.
 - `Swashbuckle/` is a second project, excluded from the main one's sources (`DefaultItemExcludes`): Swashbuckle 10 fails
   on the `Microsoft.OpenApi` 3 that `Microsoft.AspNetCore.OpenApi` 11 brings. `compat (.NET 11)` runs both, against the
   packages `heavy.yml`'s caller packed or, on `main` and on dispatch, the ones the job packs itself; documents are
@@ -45,6 +49,6 @@ dotnet test --project Swashbuckle/AdCodicem.ValueObjects.CompatTests.Swashbuckle
 - The namespace rule of the root `CLAUDE.md` holds here too: `AdCodicem.ValueObjects.CompatTests` is an
   `AdCodicem.ValueObjects.*` namespace.
 - `compat (.NET 11)` is a job of `heavy.yml`, not a required check, and never becomes one (ADR 0013). It gates every
-  stable release (`compat-blocks: true`), and every preview once .NET 11 ships; until then, and on `main`, it only
-  informs. It never runs on a pull request (`skip-compat`, ADR 0016): dispatch `heavy.yml` on the branch to run it
-  before the merge. No coverage measures it.
+  preview and stable release (`compat-blocks: true`); on `main` and on dispatch it only informs. It never runs on a
+  pull request (`skip-compat`, ADR 0016): dispatch `heavy.yml` on the branch to run it before the merge. No coverage
+  measures it.
