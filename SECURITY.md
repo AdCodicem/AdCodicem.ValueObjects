@@ -83,6 +83,24 @@ previews alone.
 To restrict restores to packages published by this account on nuget.org, use
 `dotnet nuget trust repository nuget.org --owners AdCodicem`.
 
+## Software bill of materials
+
+Each stable release, from the one after 0.3.0 on, attaches a CycloneDX SBOM
+of every package to its GitHub Release, `<PackageId>.<version>.cdx.json`: the
+NuGet packages it depends on at run time, transitively, and the
+AdCodicem.ValueObjects packages it references. The main package's SBOM also
+lists the generator and the code fix it bundles, and the Roslyn closure they
+are compiled against, which the consumer's compiler provides. The SBOMs are
+subjects of the release's provenance attestation, so they verify as the
+packages do:
+
+```sh
+gh attestation verify AdCodicem.ValueObjects.Json.<version>.cdx.json --repo AdCodicem/AdCodicem.ValueObjects
+```
+
+Previews carry no SBOM: `ci.yml` writes the same SBOMs on every pull request,
+from the packages it packs, to check that they can be.
+
 ## Vulnerability management policy
 
 **Dependencies (software composition analysis).**

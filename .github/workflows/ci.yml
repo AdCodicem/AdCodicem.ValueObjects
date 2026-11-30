@@ -291,6 +291,23 @@ jobs:
       - name: Every shipped dependency is listed
         run: .github/scripts/shipped-dependencies-check.sh artifacts/packages
 
+      # The CycloneDX SBOM release.yml attaches to each stable release, one per package (package-sboms.sh), written
+      # here from the graph this job restored, so that a change that breaks it fails its pull request, not a release.
+      - name: Every package has an SBOM
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          main=(artifacts/packages/AdCodicem.ValueObjects.[0-9]*.nupkg)
+          version="$(basename "${main[0]}" .nupkg)"
+          version="${version#AdCodicem.ValueObjects.}"
+          .github/scripts/package-sboms.sh "$version" artifacts/sbom
+          packages=(artifacts/packages/*.nupkg)
+          sboms=(artifacts/sbom/*.cdx.json)
+          if (( ${#sboms[@]} != ${#packages[@]} )); then
+            echo "::error::${#packages[@]} packages but ${#sboms[@]} SBOMs." >&2
+            exit 1
+          fi
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
