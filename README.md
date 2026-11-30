@@ -821,18 +821,17 @@ There is no `VO0012`.
 
 Because the whole implementation is generated, a model that has never seen this library guesses the surface
 wrong: a hand-written factory, a `record struct`, a `JsonConverter` nobody needs, a rule that never runs
-because its interface was not declared. `skills/value-objects/` states that surface as an agent skill — the
-attribute options, the hook interfaces, the wiring of each integration, and every `VO00xx` diagnostic with its
-fix. In Claude Code:
+because its interface was not declared. The `value-objects` skill of the
+[AdCodicem/skills](https://github.com/AdCodicem/skills) marketplace states that surface — the attribute options,
+the hook interfaces, the wiring of each integration, and every `VO00xx` diagnostic with its fix. In Claude Code:
 
 ```
-/plugin marketplace add AdCodicem/AdCodicem.ValueObjects
-/plugin install adcodicem-valueobjects@adcodicem
+/plugin marketplace add AdCodicem/skills
+/plugin install dotnet@adcodicem
 ```
 
-Any other agent can read the same files straight from the repository — they are plain Markdown. Every C#
-snippet in them is compiled by the generator test suite, so the skill cannot drift away from the generator
-without failing the build.
+The skill is `/dotnet:value-objects`. Any other agent can read the same files from
+[`plugins/dotnet/skills/value-objects/`](https://github.com/AdCodicem/skills/tree/main/plugins/dotnet/skills/value-objects) — they are plain Markdown.
 
 ## Repository layout
 
@@ -842,7 +841,6 @@ tests/        unit tests (a project per package family), generator tests, and in
   Compat/     the packed packages in .NET 11 applications, outside the solution
 samples/      a showcase API exercising the whole chain end to end
 benchmarks/   the measurements behind the design decisions above
-skills/       the agent skill, and the plugin manifest that distributes it
 ```
 
 The unit suite is ten projects, one per package family of `.github/ci-families.json` (its `tests`): a test runs

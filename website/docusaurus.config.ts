@@ -118,7 +118,7 @@ function llmsTxt(): Plugin {
         ...(line
           ? [`- [Preview documentation](${site}docs/preview/introduction): describes main, ahead of the latest release`]
           : []),
-        '- [Agent skill](https://github.com/AdCodicem/AdCodicem.ValueObjects/tree/main/skills/value-objects): ' +
+        '- [Agent skill](https://github.com/AdCodicem/skills/tree/main/plugins/dotnet/skills/value-objects): ' +
           'the authoring surface, the wiring of each integration and every diagnostic, written for coding agents',
         '',
       ].join('\n');

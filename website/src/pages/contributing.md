@@ -1,6 +1,6 @@
 ---
 title: Contributing
-description: How to build, test and change AdCodicem.ValueObjects, its agent skill and this site.
+description: How to build, test and change AdCodicem.ValueObjects and this site.
 ---
 
 # Contributing
@@ -14,7 +14,6 @@ tests/        unit tests, generator tests, integration tests on real database en
   Compat/     the packed packages in .NET 11 applications, outside the solution
 samples/      a showcase API exercising the whole chain end to end
 benchmarks/   the measurements behind the design decisions
-skills/       the agent skill, distributed as a Claude Code plugin through .claude-plugin/
 website/      this documentation site
 ```
 
@@ -102,25 +101,20 @@ a breaking change wait for a major.
 
 ## The agent skill
 
-`skills/value-objects/` is what an AI coding agent reads before writing a value object: the attribute options,
-the hook interfaces, what the generator already emits, the wiring of each integration, and every `VO00xx`
-diagnostic. Consumers install it with `/plugin marketplace add AdCodicem/AdCodicem.ValueObjects`, so it is a
-shipped artefact rather than a note to ourselves.
+What an AI coding agent reads before writing a value object — the attribute options, the hook interfaces, what
+the generator already emits, the wiring of each integration, and every `VO00xx` diagnostic — is the
+`value-objects` skill of the [AdCodicem/skills](https://github.com/AdCodicem/skills) marketplace, in
+[`plugins/dotnet/skills/value-objects/`](https://github.com/AdCodicem/skills/tree/main/plugins/dotnet/skills/value-objects). Consumers install it with
+`/plugin marketplace add AdCodicem/skills` and `/plugin install dotnet@adcodicem`.
 
-**A change to the surface a consumer writes against goes in the skill in the same commit** — a new option on
-`[ValueObject<T>]`, a new hook interface, a new diagnostic, a new error code, a renamed extension method. Two
-test classes in `AdCodicem.ValueObjects.GeneratorTests` make that mechanical rather than a thing to remember:
+**A change to the surface a consumer writes against needs a pull request there** once a release ships it — a new
+option on `[ValueObject<T>]`, a new hook interface, a new diagnostic, a new error code, a renamed extension method.
+Keep it prescriptive: the reasoning, the benchmarks and the design decisions belong on this site.
 
-- `DocumentationSnippetTests` runs the generator and the analyzers over every C# snippet the repository
-  publishes — the skill, this site, and the README. A skill snippet must compile outright, since an agent copies
-  it verbatim; a snippet here is prose and may elide a body, so what is checked is the declaration the generator
-  sees. A wiring or usage fragment is tagged ` ```csharp skip `. This is what would have caught the README
-  teaching `NormalizeCore` for months after hooks became interfaces.
-- `SkillCoverageTests` reflects over the shipped assemblies and fails when an attribute option, a hook member, a
-  diagnostic identifier or a well-known error code is missing from the skill.
-
-Keep it prescriptive: the reasoning, the benchmarks and the design decisions belong on this site, and the skill
-stays short enough to be worth loading.
+`DocumentationSnippetTests`, in `AdCodicem.ValueObjects.GeneratorTests`, runs the generator and the analyzers over
+every C# snippet this site and the README publish. A snippet is prose and may elide a body, so what is checked is
+the declaration the generator sees. A wiring or usage fragment is tagged ` ```csharp skip `. This is what would have
+caught the README teaching `NormalizeCore` for months after hooks became interfaces.
 
 ## This site
 

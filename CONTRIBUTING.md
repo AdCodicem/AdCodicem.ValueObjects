@@ -46,9 +46,10 @@ A value object's rules are declared once and carried into JSON, the database, mo
 document. That means a change to the surface a consumer writes against — an option on `[ValueObject<T>]` or
 `[EntityId]`, a hook interface, a diagnostic, an error code, an extension method — is rarely a one-file change:
 
-- `README.md` and the matching page under `website/docs/`.
-- `skills/value-objects/`, the consumer-facing agent skill. `SkillCoverageTests` fails the build when it falls
-  behind, and `DocumentationSnippetTests` compiles every published C# snippet through the real generator.
+- `README.md` and the matching page under `website/docs/`. `DocumentationSnippetTests` compiles every published C#
+  snippet through the real generator.
+- The agent skill, in the [AdCodicem/skills](https://github.com/AdCodicem/skills) marketplace
+  (`plugins/dotnet/skills/value-objects/`): a pull request there once a release ships the change.
 - `AnalyzerReleases.Unshipped.md` for a new diagnostic, or RS2008 fails the build.
 
 The pull request template lists this as a checklist; it is there because these genuinely do drift apart.
