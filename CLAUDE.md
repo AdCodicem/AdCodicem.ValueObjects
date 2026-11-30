@@ -296,8 +296,9 @@ Native AOT and the compiled model: `tests/NativeAot/CLAUDE.md`. The .NET 11 comp
   alerts only. `fix(deps)` for what ships, `build(deps)` for the rest; framework majors and the Roslyn minors stay off.
   Rules: `.github/CLAUDE.md`, Package inputs and shipped dependencies.
 - **Workflows are locked**: actions pinned by SHA with the version in a comment, `permissions: {}` at the top, and
-  `.github/workflows/actions.lock` regenerated with `gh actions-lock --no-narrow --ignore-local-actions` after any
-  `uses:` change (`.github/CLAUDE.md`, Workflows).
+  `.github/workflows/actions.lock` regenerated with `gh actions-lock --no-narrow` after any `uses:` change; the local
+  action `.github/actions/build-site` holds `run:` steps only, since the lockfile cannot cover the actions a `./`
+  action uses (`.github/CLAUDE.md`, Workflows).
 
 ## Testing
 

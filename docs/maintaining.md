@@ -289,8 +289,7 @@ and security updates are off.
   yet, so the check fails there too.
 - **The workflow lockfile.** Renovate moves an action's SHA pin and its comment, and tries to regenerate
   `.github/workflows/actions.lock`, a support still experimental. A pull request that leaves the lockfile stale fails
-  `workflows`: check it out, run `gh actions-lock --no-narrow --ignore-local-actions`, commit the lockfile (signed off),
-  and push.
+  `workflows`: check it out, run `gh actions-lock --no-narrow`, commit the lockfile (signed off), and push.
 - **Audit warnings stay errors.** An advisory published anywhere in the graph breaks this build overnight
   ([Routines](#routines)), and that red build is the earliest signal, so `NU1901` to `NU1904` are deliberately not in
   `WarningsNotAsErrors`, which would leave the alerts as the only one. An advisory that has no fix, or that cannot

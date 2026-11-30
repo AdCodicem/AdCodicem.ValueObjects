@@ -52,7 +52,7 @@ SDK 11 with the security analyzers on, the packages still on `net10.0`.
 - Renovate merges its own non-major updates once the `main` checks pass, without waiting for a rebase or a review;
   majors, and the vulnerability fixes Renovate opens at once, wait for a person.
 - A Renovate pull request that leaves `actions.lock` stale stays red until someone runs
-  `gh actions-lock --no-narrow --ignore-local-actions`: the tool's support in Renovate is experimental.
+  `gh actions-lock --no-narrow`: the tool's support in Renovate is experimental.
 - GitHub signs squash commits, so a "require signed commits" rule stays possible.
 - Scorecard's Code-Review check stays low: nobody reviews a solo maintainer's change, and no bot approves to pretend
   otherwise.

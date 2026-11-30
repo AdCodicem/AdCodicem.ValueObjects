@@ -116,12 +116,17 @@ The runbook (one-time settings, routines, dependency updates) is `docs/maintaini
   (`uses: actions/checkout@3d3c42e… # v7.0.1`): Renovate derives the version from the comment, and the "require actions
   pinned to a full-length commit SHA" policy refuses a tag. Every workflow starts from `permissions: {}`, each job
   granting what it needs, and every checkout that pushes nothing sets `persist-credentials: false` (zizmor).
-- `workflows/actions.lock` locks every action, the ones composite actions call included, and `lint.yml`'s `workflows`
-  job fails when it is stale. Regenerate it after any `uses:` change with
-  `gh actions-lock --no-narrow --ignore-local-actions` (extension `github/gh-actions-lock`): without `--no-narrow` the
-  tool rewrites every SHA pin into a tag, which the policy above refuses; `--ignore-local-actions` keeps
-  `./.github/actions/build-site`, whose own pins are SHAs (the `$/` form it offers, actionlint 1.7.12 rejects). Never
-  edit the file by hand; a Renovate pull request that leaves it stale stays red until someone runs the command.
+- `workflows/actions.lock` locks every action a workflow uses, those of third-party composite actions included, and
+  `lint.yml`'s `workflows` job fails when it is stale. Regenerate it after any `uses:` change with
+  `gh actions-lock --no-narrow` (extension `github/gh-actions-lock`): without `--no-narrow` the tool rewrites every SHA
+  pin into a tag, which the policy above refuses. Never edit the file by hand; a Renovate pull request that leaves it
+  stale stays red until someone runs the command.
+- The runner checks every action a job runs against its workflow's entry in the lockfile, the repository's "Require
+  lockfile" setting off or not, and the tool cannot fill that entry for the actions a `./` action uses: keep
+  `./.github/actions/build-site` to `run:` steps, its callers setting up .NET and Node (the `$/` form the tool offers,
+  actionlint 1.7.12 rejects). An action used inside it failed every deployment of the site from #277 on, `ci.yml`
+  passing only because it uses the same actions itself. Never pass `--ignore-local-actions`, which reports that as a
+  warning.
 - `codecov/codecov-action`, `ossf/scorecard-action` and `github/codeql-action` publish annotated tags: re-pin with
   `git ls-remote <repo> 'refs/tags/vX.Y.Z^{}'`. Without `^{}` you get the tag object's SHA, which GitHub refuses.
 - A local reusable workflow (`./.github/workflows/deploy-docs.yml`) or action (`./.github/actions/build-site`) stays

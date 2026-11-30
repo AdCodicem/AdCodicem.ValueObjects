@@ -93,8 +93,10 @@ jobs:
         run: |
           set -euo pipefail
           gh extension install github/gh-actions-lock --pin "$ACTIONS_LOCK_VERSION"
-          # The local action ./.github/actions/build-site stays `./` (actionlint rejects `$/`): its own pins are SHAs.
-          gh actions-lock --verify --ignore-local-actions
+          # The local action ./.github/actions/build-site stays `./` (actionlint rejects `$/`), which the lockfile
+          # cannot cover: with run: steps only it is a warning, and an action used inside it an error, as the runner
+          # would refuse it. Never pass --ignore-local-actions, which turns that error into a warning.
+          gh actions-lock --verify
 
   # Every hook of .pre-commit-config.yaml over every file, catching anything committed by someone without the local git
   # hook. Not pre-commit/action: a composite action that calls actions/cache by tag, which the "require actions pinned
