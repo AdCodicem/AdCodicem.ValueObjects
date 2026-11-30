@@ -1,0 +1,33 @@
+# GitHub dependency review (ci.yml, the `dependency-review` job): the policy of SECURITY.md, "Vulnerability management
+# policy". A change that adds a dependency with a known vulnerability of moderate severity or higher, a malware
+# advisory, or a license outside this list fails `build and test`.
+fail-on-severity: moderate
+fail-on-scopes:
+  - runtime
+  - development
+  - unknown
+# Licenses compatible with the project's MIT license, and those the NuGet packages, the release tooling and the
+# documentation site already use. Extend with care, and never with a copyleft license for code that ships.
+allow-licenses:
+  - MIT
+  - MIT-0
+  - Apache-2.0
+  - BSD-2-Clause
+  - BSD-3-Clause
+  - ISC
+  - 0BSD
+  - Unlicense
+  - PostgreSQL     # Npgsql
+  - Python-2.0     # argparse, of the site and the release tooling
+  - PSF-2.0
+  - MPL-2.0        # lightningcss, of the site's build
+  - MPL-1.1
+  - BlueOak-1.0.0  # npm's own packages, of the release tooling
+  - Artistic-2.0
+  - CC0-1.0
+  - CC-BY-3.0      # spdx-exceptions, data
+  - CC-BY-4.0      # caniuse-lite, data
+# Advisories that do not affect this project, each with its reason, and a VEX statement published as SECURITY.md says:
+# allow-ghsas:
+#   - GHSA-xxxx-xxxx-xxxx  # reason
+comment-summary-in-pr: never

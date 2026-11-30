@@ -8,7 +8,11 @@ Accepted. Amended by [ADR-0009](0009-publish-previews-weekly-when-a-package-inpu
 `npm` and `github-actions` entries propose a version only once it has been public for seven days (the `pip` entry,
 which updates `conventional-pre-commit`, keeps Dependabot's default of three), so the weekly `github-actions` update
 this record relies on arrives a week later; security updates are not delayed. `lint.yml` also downloads actionlint as
-a binary pinned by its SHA-256, which Dependabot does not update: its version is bumped by hand.
+a binary pinned by its SHA-256, which Dependabot does not update: its version is bumped by hand. Amended by
+[ADR-0017](0017-squash-merge-renovate-and-layered-rulesets.md): Renovate replaces Dependabot's updates, with a release
+age of three days; `Microsoft.SourceLink.GitHub` is gone, so the first reason below no longer holds, and the second,
+the SDK's implicit versions, alone keeps the decision; `.github/workflows/actions.lock` adds a workflow lockfile beside
+the SHA pins.
 
 ## Context
 

@@ -73,8 +73,8 @@ stay on where they apply. How the script works is in the header of `.github/scri
   factory precompiles with the translator. The CHECK constraints are in no compiled model: `EnsureCreated` builds the
   design-time model and creates them.
 - A strict context cannot track on a compiled model, so the `jit` round trip reads untracked (`UNTRACKED_READS`).
-- `dotnet-ef` is pinned in `.config/dotnet-tools.json` to the version of `Microsoft.EntityFrameworkCore.Design`: Dependabot's
-  `dotnet` group bumps them together.
+- `dotnet-ef` is pinned in `.config/dotnet-tools.json` to the version of `Microsoft.EntityFrameworkCore.Design`:
+  Renovate's `.NET servicing` group bumps them together.
 - Transitive pinning is off, since Design depends on a later Roslyn than the generator's pin: the project therefore
   references `System.Security.Cryptography.Pkcs` itself, the pin raising it above the vulnerable version SqlClient asks for.
 - EF Core 10's query precompilation accepts, and `Program.cs` is written around it: the context held in a local, over

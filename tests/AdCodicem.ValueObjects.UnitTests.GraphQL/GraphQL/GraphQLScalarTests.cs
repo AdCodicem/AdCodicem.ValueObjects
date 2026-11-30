@@ -440,5 +440,5 @@ public sealed class GraphQLScalarTests
         return exception.Errors[0].Message;
     }
 
-    private static JsonElement JsonElementOf(string json) => JsonDocument.Parse(json).RootElement;
+    private static JsonElement JsonElementOf(string json) => JsonElement.Parse(json);
 }

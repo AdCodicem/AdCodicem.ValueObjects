@@ -164,8 +164,8 @@ ids_at() {
 }
 
 # Every package in the restore graph of the projects under src/, lowercased: what they reference,
-# what that pulls in, and the build-time packages -- MinVer, PolySharp, Roslyn, and SourceLink,
-# which src/Directory.Build.props adds under Actions only. Restored only when needed.
+# what that pulls in, and the build-time packages -- MinVer, PolySharp and Roslyn. Restored only
+# when needed.
 shipped=""
 load_shipped() {
   [[ -z "$shipped" ]] || return 0

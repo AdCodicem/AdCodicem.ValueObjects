@@ -144,7 +144,7 @@ public sealed class ValueObjectProblemDetailsMiddlewareTests
         request.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         request.Response.ContentType.Should().Be("application/problem+json");
         var (message, code) = ProblemReading.Refusal<CustomerId, Guid>("not-a-guid");
-        JsonSerializer.Serialize(JsonDocument.Parse(body).RootElement).Should().Be(JsonSerializer.Serialize(new Dictionary<string, object>
+        JsonSerializer.Serialize(JsonElement.Parse(body)).Should().Be(JsonSerializer.Serialize(new Dictionary<string, object>
         {
             ["type"] = "https://tools.ietf.org/html/rfc9110#section-15.5.1",
             ["title"] = "One or more validation errors occurred.",

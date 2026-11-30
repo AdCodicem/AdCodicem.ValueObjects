@@ -19,8 +19,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Source Link needs no reference: the SDK carries it since .NET 8. -->
     <PackageReference Include="MinVer" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" Condition="'$(GITHUB_ACTIONS)' == 'true'" />
   </ItemGroup>
 
   <!--

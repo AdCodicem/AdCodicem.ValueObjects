@@ -158,7 +158,7 @@ public sealed class AnnotationTests(AnnotationApplication application) : IClassF
             var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest, text);
 
-            return JsonDocument.Parse(text).RootElement.GetProperty("errors").Deserialize<Dictionary<string, string[]>>()!;
+            return JsonElement.Parse(text).GetProperty("errors").Deserialize<Dictionary<string, string[]>>()!;
         }
     }
 }

@@ -14,8 +14,8 @@ only with HotChocolate.Types and the application rooted.
   it: `AddValueObjectScalar` adds a factory, never an instance, and the handler keeps its scalars per build. It closes the
   scalar of each value object the schema meets through the visitor; `AddValueObjectScalar<TSelf, TValue>()` asks no
   registry.
-- `TypeDiscoveryHandler` lives in `HotChocolate.Internal`: a 16.x minor may change it, which Dependabot's grouped minor
-  and patch updates run the suite against first; HotChocolate's majors are ignored, 17 being a decision.
+- `TypeDiscoveryHandler` lives in `HotChocolate.Internal`: a 16.x minor may change it, which Renovate's `HotChocolate`
+  group runs the suite against first; HotChocolate's majors are disabled in `renovate.json`, 17 being a decision.
 - The options of every `AddValueObjects` call on a schema are one `ValueObjectScalarOptions`, found through an internal
   `ValueObjectScalarRegistration` singleton of the application's services keyed by the schema's name, and handed to the
   scalars through the schema builder's `Features`, which each reads in `CreateConfiguration`.

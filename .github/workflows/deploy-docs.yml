@@ -26,13 +26,14 @@ on:
         type: string
         required: true
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   build:
     name: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 30
     outputs:
       commit: ${{ steps.version.outputs.commit }}
@@ -112,9 +113,11 @@ jobs:
 
       # Read back by the next deployment's freshness check.
       - name: Record the deployed commit
+        env:
+          COMMIT: ${{ steps.version.outputs.commit }}
+          PREVIEW: ${{ steps.version.outputs.preview }}
         run: >-
-          printf '{"commit":"%s","preview":"%s"}\n'
-          "${{ steps.version.outputs.commit }}" "${{ steps.version.outputs.preview }}"
+          printf '{"commit":"%s","preview":"%s"}\n' "$COMMIT" "$PREVIEW"
           > build/deployment.json
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

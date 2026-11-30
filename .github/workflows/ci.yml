@@ -14,8 +14,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-permissions:
-  contents: read
+# Nothing by default: each job declares what it needs.
+permissions: {}
 
 env:
   DOTNET_NOLOGO: true
@@ -31,6 +31,8 @@ jobs:
     name: families
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     outputs:
       families: ${{ steps.check.outputs.families }}
       build: ${{ steps.check.outputs.build }}
@@ -185,6 +187,7 @@ jobs:
         with:
           # MinVer derives the version from the tag history, which a shallow clone does not have.
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -281,10 +284,10 @@ jobs:
           version="${version#AdCodicem.ValueObjects.}"
           ALLOW_ANY_VERSION=true .github/scripts/verify-packages.sh artifacts/packages "$version" "$(.github/scripts/package-ids.sh)"
 
-      # .github/shipped-dependencies decides which Dependabot updates land as
-      # fix(deps) and release (dependabot-auto-merge.yml): it has to name every
-      # dependency the packed nuspecs declare, and classify every package a
-      # project under src/ references.
+      # .github/shipped-dependencies decides which Renovate updates land as
+      # fix(deps) and release (renovate.json): it has to name every dependency
+      # the packed nuspecs declare, and classify every package a project under
+      # src/ references.
       - name: Every shipped dependency is listed
         run: .github/scripts/shipped-dependencies-check.sh artifacts/packages
 
@@ -442,16 +445,73 @@ jobs:
       - name: Build the site
         uses: ./.github/actions/build-site
 
-  # The required check "build and test" of the "Default" ruleset on main, by its name (ADR 0013, 0016): it reports the
-  # jobs it needs as one, so that the ruleset names a single check of this workflow. It runs whatever happened to them,
-  # and fails unless each of them succeeded, heavy aside on a push, which it skips: a job that failed, was cancelled or
-  # was skipped fails it, where a required check skipped by its own `if` would read as a success. A job that must block
-  # a merge goes into `needs`, never into the ruleset. Renaming the job leaves every pull request waiting for a check
+  # Developer Certificate of Origin: every commit of a pull request carries a Signed-off-by trailer matching its author
+  # (CONTRIBUTING.md). Commits authored by GitHub Apps (Renovate, the release App) are exempt, and so are merge commits;
+  # on a push there is nothing to check, and the job succeeds so that the gate passes.
+  dco:
+    name: DCO
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check Signed-off-by on every commit
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for sha in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            email="$(git log -1 --format=%ae "$sha")"
+            case "$email" in *"[bot]@users.noreply.github.com") continue ;; esac
+            if ! git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$sha" | grep -qF "<$email>"; then
+              echo "::error::$(git log -1 --format='%h %s' "$sha"): no Signed-off-by for <$email>"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
+            echo "Sign off with 'git commit -s'; fix a branch with 'git rebase --signoff origin/main' then push --force-with-lease."
+            exit 1
+          fi
+
+  # GitHub's dependency review: a pull request that adds a dependency with a known vulnerability (moderate and up), a
+  # malware advisory or a license outside .github/dependency-review-config.yml's list fails. On a push there is nothing
+  # to compare, and the job succeeds so that the gate passes.
+  dependency-review:
+    name: dependency review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          config-file: ./.github/dependency-review-config.yml
+
+  # The required check "build and test" of the rulesets on main, by its name (ADR 0013, 0016): it reports the jobs it
+  # needs as one, so that the rulesets name a single check of this workflow. It runs whatever happened to them, and
+  # fails unless each of them succeeded, heavy aside on a push, which it skips: a job that failed, was cancelled or was
+  # skipped fails it, where a required check skipped by its own `if` would read as a success. A job that must block a
+  # merge goes into `needs`, never into the rulesets. Renaming the job leaves every pull request waiting for a check
   # that never reports.
   gate:
     name: build and test
     if: always()
-    needs: [families, format, unit, build, release-tooling, heavy]
+    needs: [families, format, unit, build, release-tooling, heavy, dco, dependency-review]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -463,8 +523,8 @@ jobs:
         run: |
           set -euo pipefail
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          if [[ "$(jq length <<< "$NEEDS")" -ne 6 ]]; then
-            echo "::error::The gate reads 6 jobs, and needs $(jq length <<< "$NEEDS"): change both together." >&2
+          if [[ "$(jq length <<< "$NEEDS")" -ne 8 ]]; then
+            echo "::error::The gate reads 8 jobs, and needs $(jq length <<< "$NEEDS"): change both together." >&2
             exit 1
           fi
           failed="$(jq -r --arg event "$EVENT_NAME" '[to_entries[]

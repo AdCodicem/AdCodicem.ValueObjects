@@ -68,7 +68,8 @@
           { "path": "artifacts/packages/*.snupkg" }
         ],
         "draftRelease": true,
-        "successCommentCondition": false
+        "successCommentCondition": false,
+        "failCommentCondition": false
       }
     ]
   ]

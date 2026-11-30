@@ -222,7 +222,7 @@ public sealed class LocalizedGraphQLTests
             .Invoking(scalar => scalar.CoerceInputLiteral(new StringValueNode("XX")))
             .Should().Throw<LeafCoercionException>().Which.Errors[0];
         var json = GraphQLScalarTests.Scalar(executor, "Iban")
-            .Invoking(scalar => scalar.CoerceInputValue(JsonDocument.Parse("\"XX\"").RootElement, null!))
+            .Invoking(scalar => scalar.CoerceInputValue(JsonElement.Parse("\"XX\""), null!))
             .Should().Throw<LeafCoercionException>().Which.Errors[0];
         var other = ErrorBuilder.New().SetMessage("Something else.").SetException(new InvalidOperationException()).Build();
         var bare = ErrorBuilder.New().SetMessage(refused.Message).SetException(refused.Exception).Build();
@@ -264,7 +264,7 @@ public sealed class LocalizedGraphQLTests
             .QuoteScalarNameIn(static inputValue => inputValue.Name == "from");
         var filter = new ValueObjectErrorFilter(options, executor.Schema, services);
         var refused = GraphQLScalarTests.Scalar(executor, "Iban")
-            .Invoking(scalar => scalar.CoerceInputValue(JsonDocument.Parse("\"XX\"").RootElement, null!))
+            .Invoking(scalar => scalar.CoerceInputValue(JsonElement.Parse("\"XX\""), null!))
             .Should().Throw<LeafCoercionException>().Which.Errors[0]
             .WithPath(Path.Root.Append("v"));
 

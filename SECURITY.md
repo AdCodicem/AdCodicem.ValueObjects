@@ -20,10 +20,23 @@ the **Security** tab of this repository → **Report a vulnerability**. That ope
 an advisory visible only to the maintainer, which is the fastest way to get a fix
 moving without disclosing the issue before a patch exists.
 
-Expect an initial response within a few days. If the report is confirmed, the
-fix is prepared privately and a GitHub Security Advisory is published alongside
-the patched release, crediting the reporter unless you would rather stay
-anonymous.
+Security contact: [@AdCodicem](https://github.com/AdCodicem), through private
+vulnerability reporting. GOVERNANCE.md says who holds each credential.
+
+## Coordinated disclosure
+
+1. **Within 14 days**: a first answer, confirming the report or explaining why
+   it is not a vulnerability.
+2. **Within 90 days of the report**: a fix, developed privately in a GitHub
+   security advisory, released, then the advisory published with its CVE, the
+   affected and fixed versions, and credit to the reporter unless they would
+   rather stay anonymous.
+3. If a fix needs longer, a new date is agreed with the reporter. If the
+   vulnerability is already public or actively exploited, the advisory is
+   published as soon as a fix or a mitigation exists.
+
+Published advisories are listed under the repository's
+[Security advisories](https://github.com/AdCodicem/AdCodicem.ValueObjects/security/advisories).
 
 ## Verifying a package
 
@@ -69,6 +82,35 @@ previews alone.
 
 To restrict restores to packages published by this account on nuget.org, use
 `dotnet nuget trust repository nuget.org --owners AdCodicem`.
+
+## Vulnerability management policy
+
+**Dependencies (software composition analysis).**
+
+- Every pull request runs GitHub's dependency review (the `dependency review`
+  job behind `build and test`). It blocks a change that adds a dependency with a
+  known vulnerability of moderate severity or higher, a malware advisory, or a
+  license outside the allow list in `.github/dependency-review-config.yml`.
+- NuGet audit checks every package, transitive ones included, at every
+  severity, and fails the build on a known vulnerability. An advisory that does
+  not apply is suppressed alone (`NuGetAuditSuppress`) with the reason beside it.
+- A finding that does not affect the project is suppressed only with a written
+  reason (`allow-ghsas` in `.github/dependency-review-config.yml`, or the
+  `NuGetAuditSuppress` comment), and is published as a VEX statement (OpenVEX,
+  in the release notes and the security advisory) saying why it is not
+  exploitable.
+- Dependabot alerts are fixed within 7 days for critical, 30 days for high,
+  90 days for moderate and low, in practice through Renovate's pull requests.
+- No release is published while an open critical or high alert applies to
+  what that release ships.
+
+**Code (static analysis).** CodeQL (`codeql.yml`) analyzes the C#, the
+TypeScript of the site and the workflows on every pull request, every push to
+`main` and weekly, and its `CodeQL` check is required for every change a person
+makes. A new finding of error or high severity blocks the merge; medium and
+lower are fixed within 90 days. A finding is dismissed only with a written
+reason, visible in the code scanning history. The build runs the .NET
+analyzers, their security rules included, with warnings as errors.
 
 ## Scope
 

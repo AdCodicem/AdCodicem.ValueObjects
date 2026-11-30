@@ -16,8 +16,7 @@ on:
       timezone: Europe/Paris
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 # One run at a time, never cut short: a push stopped halfway is exactly the
 # partial set the next run has to complete. Runs that arrive meanwhile wait
@@ -47,6 +46,8 @@ jobs:
     # branch stops here, rather than after the tests.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 10
     outputs:
       preview-version: ${{ steps.next.outputs.preview_version }}
@@ -79,6 +80,8 @@ jobs:
     name: decide what to publish
     needs: version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 20
     outputs:
       mode: ${{ steps.gate.outputs.mode }}
@@ -138,6 +141,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode != 'none'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -192,6 +197,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode != 'none'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 20
     outputs:
       ids: ${{ steps.pack.outputs.ids }}
@@ -331,9 +338,11 @@ jobs:
             packages/*.snupkg
             assemblies/**/*.dll
 
+      # The sparse checkout above brings the root files too, global.json among them, which every dotnet command here
+      # resolves its SDK from: install that one.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          global-json-file: global.json
 
       # Last before the push: the key expires an hour after it is issued.
       - name: NuGet login (OIDC -> temporary API key)

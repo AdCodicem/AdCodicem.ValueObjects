@@ -14,5 +14,5 @@
       under `website/docs/`, and noted for the agent skill in AdCodicem/skills (`plugins/dotnet/skills/value-objects/`).
 - [ ] A new diagnostic is listed in `AnalyzerReleases.Unshipped.md`, or RS2008 fails the build.
 - [ ] A benchmark claim in the documentation still matches a run, or it was updated.
-- [ ] The pull request holds 100 commits or fewer (`git rev-list --count origin/main..HEAD`): GitHub rebases no more,
-      and *Rebase and merge* is how its commits reach the changelog.
+- [ ] The title is a Conventional Commit that says what ships: it becomes the squash commit, and so the changelog line.
+- [ ] Every commit is signed off (`git commit -s`, DCO).

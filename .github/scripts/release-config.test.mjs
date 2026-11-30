@@ -49,6 +49,8 @@ test("the GitHub Release step comments on no pull request or issue", () => {
   // many files: the whole step fails after the push and the draft, and the release jobs after it never run.
   assert.equal(entry("@semantic-release/github").successCommentCondition, false);
   assert.equal(entry("@semantic-release/github").successComment, undefined);
+  // Its fail step would open or comment on an issue the same way, after a failure that already needs a person.
+  assert.equal(entry("@semantic-release/github").failCommentCondition, false);
 });
 
 test("the changelog opens with its title and the marker, which is the configuration's title", () => {

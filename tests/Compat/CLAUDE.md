@@ -16,16 +16,17 @@ dotnet test --project Swashbuckle/AdCodicem.ValueObjects.CompatTests.Swashbuckle
 
 - Invisible to the root tooling: its own `global.json` (the RC SDK CI installs exactly; `rollForward: latestFeature` lets a
   later 11.0 SDK run it locally), `Directory.Build.props`, `Directory.Build.targets`, `Directory.Packages.props` and
-  `nuget.config`, in no solution. The root build, coverage and Dependabot never see it; `ci.yml`'s format job
-  (`dotnet format whitespace . --folder`) checks its `.cs` files against the root `.editorconfig`. Run it from this
-  folder: from the root, the root `global.json` selects SDK 10 and the build stops.
-- Tools that walk the repository do see it: CodeQL downloads its SDK, and GitHub's dependency submission restores it with
-  SDK 10 from the root, which is why its project files leave themselves empty on an SDK that cannot target `net11.0`.
+  `nuget.config`, in no solution. The root build, coverage and Renovate (`config:recommended` ignores `tests/`) never
+  see it; `ci.yml`'s format job (`dotnet format whitespace . --folder`) checks its `.cs` files against the root
+  `.editorconfig`. Run it from this folder, so that its own `global.json` selects the SDK.
+- Tools that walk the repository do see it: CodeQL reads its sources (build mode `none`), and GitHub's dependency
+  submission restores it from the root, which is why its project files leave themselves empty on an SDK that cannot
+  target `net11.0`. The root now pins SDK 11, which can: watch the submission (`docs/maintaining.md`).
 - Transitive pinning is off, so the packages' dependency floors meet the next major as an application's would.
 - Its SDK and its .NET 11 packages are bumped by hand, together. Npgsql's provider pins EF Core exactly, so EF Core follows
   Npgsql's release candidate, not the SDK's: bump them in the same change.
 - AutoFixture, Bogus and FsCheck are pinned at the test-data packages' floors, the root `Directory.Packages.props` pins,
-  which Dependabot moves without this file: bump them here in the same change, or the restore fails with NU1605.
+  which Renovate moves without this file: bump them here in the same change, or the restore fails with NU1605.
 - `Swashbuckle/` is a second project, excluded from the main one's sources (`DefaultItemExcludes`): Swashbuckle 10 fails
   on the `Microsoft.OpenApi` 3 that `Microsoft.AspNetCore.OpenApi` 11 brings. `compat (.NET 11)` runs both, against the
   packages `heavy.yml`'s caller packed or, on `main` and on dispatch, the ones the job packs itself; documents are

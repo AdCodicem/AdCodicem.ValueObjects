@@ -179,7 +179,7 @@ internal sealed class HandWrittenFunction(System.Reflection.MethodInfo? method, 
 
     public override System.Reflection.MethodInfo? UnderlyingMethod => method;
 
-    public override JsonElement JsonSchema { get; } = JsonDocument.Parse(schema).RootElement.Clone();
+    public override JsonElement JsonSchema { get; } = JsonElement.Parse(schema);
 
     protected override ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
         => new(JsonSerializer.SerializeToElement("called"));

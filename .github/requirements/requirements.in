@@ -1,0 +1,8 @@
+# pre-commit, which lint.yml's `pre-commit` job runs over every file. requirements.txt is compiled from this file with
+# every digest, so that pip installs exactly the artefacts listed and nothing else (--require-hashes, which OpenSSF
+# Scorecard's Pinned-Dependencies check reads off the command line). Renovate recompiles it; by hand:
+#
+#   pip install pip-tools
+#   cd .github/requirements
+#   pip-compile --allow-unsafe --generate-hashes --no-emit-index-url --strip-extras --output-file=requirements.txt requirements.in
+pre-commit==4.7.0

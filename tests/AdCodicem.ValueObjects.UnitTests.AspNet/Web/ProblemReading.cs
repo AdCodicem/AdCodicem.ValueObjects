@@ -29,7 +29,7 @@ public static class ProblemReading
     public static ReadProblem ProblemOf(int status, string body)
     {
         status.Should().Be(StatusCodes.Status400BadRequest, body);
-        var problem = JsonDocument.Parse(body).RootElement;
+        var problem = JsonElement.Parse(body);
 
         return new ReadProblem(
             problem.GetProperty("errors").Deserialize<Dictionary<string, string[]>>()!,

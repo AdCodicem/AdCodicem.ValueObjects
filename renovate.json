@@ -1,0 +1,258 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Renovate, self-hosted by AdCodicem/renovate, updates every ecosystem and merges non-majors itself; the shared preset holds the policy (three-day release age, build(deps) by default, majors for a person). The rules below say what ships, which majors wait for a decision, and which packages move together.",
+  "extends": [
+    "github>AdCodicem/renovate-config",
+    "github>AdCodicem/renovate-config:groups-ecosystem"
+  ],
+  "pip-compile": {
+    "managerFilePatterns": [
+      "/(^|/)\\.github/requirements/requirements\\.txt$/"
+    ]
+  },
+  "pip_requirements": {
+    "enabled": false
+  },
+  "packageRules": [
+    {
+      "description": "NuGet packages, the .NET SDK in global.json and the local tools are build tooling unless a rule below says they ship: build(deps), which releases nothing.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "semanticCommitType": "build"
+    },
+    {
+      "description": "Shipped: the packages of .github/shipped-dependencies, a <dependency> of a packed nuspec or compiled into a shipped assembly. fix(deps), so an update releases a patch; out of the ecosystem group, so each one is a changelog line of its own. .github/scripts/shipped-dependencies-check.sh holds this list equal to that file.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "AutoFixture",
+        "Bogus",
+        "Dapper",
+        "FluentValidation",
+        "FsCheck",
+        "Grpc.StatusProto",
+        "HotChocolate.Types",
+        "MessagePack",
+        "Microsoft.AspNetCore.Components.Web",
+        "Microsoft.AspNetCore.Mvc.NewtonsoftJson",
+        "Microsoft.AspNetCore.OpenApi",
+        "Microsoft.AspNetCore.SignalR.Protocols.MessagePack",
+        "Microsoft.Azure.Functions.Worker",
+        "Microsoft.Azure.Functions.Worker.Core",
+        "Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore",
+        "Microsoft.EntityFrameworkCore",
+        "Microsoft.EntityFrameworkCore.Relational",
+        "Microsoft.Extensions.AI.Abstractions",
+        "Microsoft.Extensions.DependencyInjection.Abstractions",
+        "Microsoft.Extensions.Localization",
+        "Microsoft.Extensions.Localization.Abstractions",
+        "Microsoft.Extensions.Options",
+        "Microsoft.OpenApi",
+        "ModelContextProtocol",
+        "MongoDB.Driver",
+        "Newtonsoft.Json",
+        "NJsonSchema",
+        "NJsonSchema.NewtonsoftJson",
+        "protobuf-net",
+        "protobuf-net.Grpc",
+        "Serilog",
+        "Swashbuckle.AspNetCore.SwaggerGen",
+        "xunit.v3.assert",
+        "xunit.v3.extensibility.core",
+        "Microsoft.CodeAnalysis.CSharp",
+        "Microsoft.CodeAnalysis.CSharp.Workspaces",
+        "PolySharp"
+      ],
+      "semanticCommitType": "fix",
+      "groupName": null
+    },
+    {
+      "description": "A new major of a framework, or of a library a package is built on, is supported by a decision (a dependency floor or a target framework, ADR 0010), never by a bump: Renovate proposes none. A vulnerability fixed only on a new major therefore stays an open alert, and the move is a deliberate migration.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "Microsoft.EntityFrameworkCore*",
+        "dotnet-ef",
+        "Microsoft.AspNetCore.*",
+        "Microsoft.Extensions.*",
+        "Microsoft.OpenApi",
+        "Swashbuckle.AspNetCore*",
+        "Npgsql.EntityFrameworkCore.PostgreSQL",
+        "HotChocolate*",
+        "NJsonSchema*",
+        "NSwag.*",
+        "Serilog.Extensions.Logging",
+        "System.Security.Cryptography.Pkcs",
+        "AutoFixture",
+        "Bogus",
+        "Dapper",
+        "FluentValidation",
+        "FsCheck",
+        "Grpc.StatusProto",
+        "MessagePack",
+        "Microsoft.Azure.Functions.Worker*",
+        "ModelContextProtocol*",
+        "MongoDB.Driver",
+        "Newtonsoft.Json",
+        "PolySharp",
+        "protobuf-net*",
+        "Serilog",
+        "xunit.v3*"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The Roslyn API the generator and the code fix are built against sets the oldest compiler a consumer may use, at its major.minor (CS9057 otherwise): a minor raises it as a major does, and CLAUDE.md never raises it to follow a dependency. Patches stay open.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "Microsoft.CodeAnalysis.CSharp*"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Families whose packages require one another at one version: a bump of some without the rest fails the restore (NU1608, #189). One pull request each, fix(deps) since each family holds a shipped package.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "xunit.v3*"
+      ],
+      "groupName": "xunit.v3",
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "Roslyn: the analyzers package and the API move together.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "Microsoft.CodeAnalysis*"
+      ],
+      "groupName": "Roslyn",
+      "semanticCommitType": "fix"
+    },
+    {
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "HotChocolate*"
+      ],
+      "groupName": "HotChocolate",
+      "semanticCommitType": "fix"
+    },
+    {
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "ModelContextProtocol*"
+      ],
+      "groupName": "ModelContextProtocol",
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "Worker, Worker.Core and Worker.Extensions.Http.AspNetCore ship; Worker.Sdk and Worker.Extensions.Storage.Queues, test-only, move with them.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "Microsoft.Azure.Functions.Worker*"
+      ],
+      "groupName": "Azure Functions worker",
+      "semanticCommitType": "fix"
+    },
+    {
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "protobuf-net*"
+      ],
+      "groupName": "protobuf-net",
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "NSwag's majors follow NJsonSchema's, which the NJsonSchema package is built on.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "NJsonSchema*",
+        "NSwag.*"
+      ],
+      "groupName": "NJsonSchema",
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "Microsoft's .NET servicing: ASP.NET Core, EF Core, the Microsoft.Extensions packages and Npgsql's provider, which pins EF Core's build, move together, so that an update needing a later Microsoft.Extensions.Options or Microsoft.Extensions.DependencyInjection.Abstractions, transitive pins, brings them along (NU1109 otherwise).",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "Microsoft.AspNetCore.*",
+        "Microsoft.EntityFrameworkCore*",
+        "Microsoft.Extensions.*",
+        "Npgsql.EntityFrameworkCore.PostgreSQL",
+        "System.Security.Cryptography.Pkcs",
+        "dotnet-ef"
+      ],
+      "groupName": ".NET servicing",
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "librdkafka.redist moves with Confluent's packages, which ask for their own version of it or later (NU1605 otherwise). Test-only.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "Confluent.*",
+        "librdkafka.redist"
+      ],
+      "groupName": "Confluent"
+    },
+    {
+      "description": "The documentation site ships in no package: build(deps) for its dependencies too, which the preset would otherwise title fix(deps).",
+      "matchFileNames": [
+        "website/package.json"
+      ],
+      "semanticCommitType": "build"
+    },
+    {
+      "description": "The site's non-major updates come as one pull request.",
+      "matchFileNames": [
+        "website/package.json"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "documentation site"
+    },
+    {
+      "description": "Preset 10 renders only with conventional-changelog-writer 9, while the stable commit-analyzer and release-notes-generator still bundle writer 8: the release then fails in generateNotes with \"Missing helper\". Lift this once those plugins ship a stable major on writer 9.",
+      "matchPackageNames": [
+        "conventional-changelog-conventionalcommits"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    }
+  ]
+}
