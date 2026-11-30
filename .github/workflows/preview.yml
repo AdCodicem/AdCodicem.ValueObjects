@@ -253,8 +253,8 @@ jobs:
 
   # The heavy jobs (heavy.yml) on the commit the suites test, compat (.NET 11)
   # installing the very packages the publish job pushes, by the id of their
-  # artifact. compat only informs until .NET 11 ships; from then on it blocks a
-  # preview too (ADR 0013): set compat-blocks then.
+  # artifact. compat blocks a preview, as it blocks a stable release, since .NET
+  # 11 shipped (ADR 0013).
   heavy:
     name: heavy
     needs: [plan, pack]
@@ -265,7 +265,7 @@ jobs:
     with:
       ref: ${{ needs.plan.outputs.ref }}
       packages-artifact-id: ${{ needs.pack.outputs.artifact-id }}
-      compat-blocks: false
+      compat-blocks: true
 
   publish:
     name: publish to nuget.org

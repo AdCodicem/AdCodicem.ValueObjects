@@ -222,7 +222,7 @@ jobs:
   # over Microsoft.OpenApi 2 in a project of its own. The island has its own
   # global.json, so the SDK it needs is installed from there and everything runs
   # from its folder. It only informs unless the caller sets compat-blocks:
-  # release.yml always does, preview.yml once .NET 11 ships (ADR 0013). Informing,
+  # release.yml and preview.yml do (ADR 0013). Informing,
   # a failed install of the island's SDK or a failed test step leaves the job
   # green with a warning on the run, since how a caller reads a job that fails
   # under job-level continue-on-error is not documented; each test step has a
@@ -336,7 +336,7 @@ jobs:
           ${{ !cancelled() && !inputs.compat-blocks && (steps.sdk.outcome == 'failure' ||
           steps.compat.outcome == 'failure' || steps.swashbuckle.outcome == 'failure') }}
         run: |
-          echo "::warning title=compat (.NET 11)::The packages fail on .NET 11 (see the steps above). This run only informs; release.yml blocks on it, and preview.yml will once .NET 11 ships."
+          echo "::warning title=compat (.NET 11)::The packages fail on .NET 11 (see the steps above). This run only informs; release.yml and preview.yml block on it."
           echo "compat (.NET 11) failed and only informs: see its test steps." >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

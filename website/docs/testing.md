@@ -192,7 +192,7 @@ the warnings the project lists, `aot-warnings.allowed`, and fails on any other, 
 The four suites, thirteen test projects of the solution, build and test the source. One more project tests the
 packages: `tests/Compat`, outside the solution,
 installs the thirty-two packages exactly as they were packed — from the folder the build packs into, at that one
-version, never from nuget.org — into `net11.0` applications on the .NET 11 release candidate. It has its own SDK, its own package
+version, never from nuget.org — into `net11.0` applications on .NET 11. It has its own SDK, its own package
 versions and no transitive pinning, so the dependency floors of the packages meet the next major as they would in an
 application. It runs the generator in that SDK's compiler, Entity Framework Core 11 on SQLite, SQL Server and
 PostgreSQL, collections of value objects, queries on `.Value`, CHECK constraints from the rules on SQLite and a pattern
@@ -221,8 +221,8 @@ the Swashbuckle package, Swashbuckle 10 failing on the `Microsoft.OpenApi` 3 the
 an application that takes Swashbuckle alone.
 
 CI's `compat (.NET 11)` job runs it after every merge, against the packages that commit packs, and before every preview
-and stable release, against the very packages they publish; never on a pull request. It gates every stable release,
-and previews once .NET 11 ships
+and stable release, against the very packages they publish; never on a pull request. It gates every preview and
+stable release
 ([ADR-0013](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/docs/adr/0013-run-a-targeted-pull-request-ci-and-the-heavy-jobs-before-a-release.md),
 [ADR-0016](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/docs/adr/0016-run-every-job-on-every-pull-request.md)).
 The "On the next .NET" column of [Supported frameworks](./packages.md#supported-frameworks) states what it covers.

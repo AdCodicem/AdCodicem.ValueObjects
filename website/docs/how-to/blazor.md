@@ -296,7 +296,7 @@ culture.
 
 ## .NET 11
 
-The input built against .NET 10 works on the .NET 11 release candidate, whose `InputBase` moved into
+The input built against .NET 10 works on .NET 11, whose `InputBase` moved into
 Microsoft.AspNetCore.Components.Web and is forwarded. Two differences show: `ValidationMessage` writes the
 `data-valmsg-for` and `data-valmsg-replace` attributes of the client validation of static forms, so read messages from
 the `EditContext` rather than the markup, and `InputText` writes an `id` of its own, which this input does not: give it
