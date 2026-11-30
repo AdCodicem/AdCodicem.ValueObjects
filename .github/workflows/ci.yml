@@ -457,6 +457,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # As deploy-docs.yml sets them up, outside the action (build-site's header).
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
       # No label: nothing deploys this build, so its preview reads "Preview", as
       # in a local build.
       - name: Build the site

@@ -105,6 +105,17 @@ jobs:
           echo "preview=$version" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+      # Here, not in the action below: the lockfile cannot cover an action a ./ path names (build-site's header).
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
       # The steps ci.yml also runs on a pull request reaching the site, with the label.
       - name: Build the site
         uses: ./.github/actions/build-site
