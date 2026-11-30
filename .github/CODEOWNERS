@@ -9,8 +9,11 @@
 
 # Release and supply-chain wiring: a change here can publish packages or
 # weaken the checks that guard them.
-/.github/workflows/                 @AdCodicem
+/.github/                          @AdCodicem
+/.github/workflows/actions.lock     @AdCodicem
 /.releaserc.json                    @AdCodicem
+/nuget.config                       @AdCodicem
+/renovate.json                      @AdCodicem
 /Directory.Build.props              @AdCodicem
 /Directory.Packages.props           @AdCodicem
 /global.json                        @AdCodicem

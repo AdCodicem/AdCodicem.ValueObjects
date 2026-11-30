@@ -1,9 +1,13 @@
 name: lint
 
+# Kept apart from ci.yml because it must also run when a pull request's title is edited, which would otherwise rerun
+# every build. The rulesets on main require `pr-title`, `workflows` and `pre-commit`: renaming a job means updating
+# them.
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [main]
+  push:
     branches: [main]
 
 # As in ci.yml: a push to a pull request cancels the run it supersedes, a push to main never.
@@ -11,78 +15,54 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
-  pre-commit:
-    name: cross-OS file hygiene
+  # A pull request is squash-merged, and its title becomes the commit semantic-release reads: it must be a Conventional
+  # Commit (CONTRIBUTING.md). On a push there is no title, and the job succeeds.
+  pr-title:
+    name: pr-title
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.x'
-
-      # Runs every hook in .pre-commit-config.yaml against every file, catching
-      # anything committed by someone without the local git hook installed.
-      - uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
-
-  conventional-commits:
-    name: conventional commits
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.x'
-
-      # --require-hashes, so pip installs exactly the artefact whose digest is
-      # recorded in the requirements file and nothing else. OpenSSF Scorecard's
-      # Pinned-Dependencies check reads the flag off this command line; a version
-      # specifier alone does not count as pinned.
-      - name: Install conventional-pre-commit
-        run: pip install --require-hashes -r .github/requirements/requirements.txt
-
-      # Re-checks every commit in the pull request, since the local commit-msg
-      # hook only runs for people who installed it and can be skipped with
-      # `git commit --no-verify`.
-      - name: Validate every commit message in this pull request
+      - if: github.event_name == 'pull_request'
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          status=0
-          while read -r sha; do
-            git log -1 --format=%B "$sha" > commit-message.txt
-            echo "::group::$sha $(git log -1 --format=%s "$sha")"
-            if ! conventional-pre-commit --verbose commit-message.txt; then
-              echo "::error::Commit $sha is not a Conventional Commit (see https://www.conventionalcommits.org/)"
-              status=1
-            fi
-            echo "::endgroup::"
-          done < <(git rev-list "$BASE_SHA..$HEAD_SHA")
-          exit "$status"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            build
+            ci
+            chore
+            docs
+            refactor
+            revert
+            style
+            test
 
-  # preview.yml and release.yml never run on a pull request, and deploy-docs.yml
-  # only through them, so a broken edit to any of them would otherwise merge
-  # green and fail on the next Monday or at release time. actionlint checks
-  # every workflow, and shellcheck (on the runner image) every run: block in
-  # them. A downloaded binary, not an action, verified against the digest the
-  # release publishes (docs/adr/0004-pin-the-supply-chain-by-digest-not-nuget-lock-files.md).
-  actionlint:
+  # preview.yml and release.yml never run on a pull request, and deploy-docs.yml only through them, so a broken edit to
+  # any of them would otherwise merge green and fail on the next Monday or at release time. actionlint checks every
+  # workflow, and shellcheck (on the runner image) every run: block in them; zizmor audits them for injection,
+  # credentials and permissions (.github/zizmor.yml); the lockfile must lock every action they use. actionlint is a
+  # downloaded binary, not an action, verified against the digest its release publishes
+  # (docs/adr/0004-pin-the-supply-chain-by-digest-not-nuget-lock-files.md).
+  workflows:
     name: workflows
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     env:
+      # Moved by hand, with the digest from the release's checksums file: Renovate would move the version alone.
       ACTIONLINT_VERSION: 1.7.12
       ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      # renovate: datasource=github-releases depName=github/gh-actions-lock
+      ACTIONS_LOCK_VERSION: v0.5.1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -100,3 +80,48 @@ jobs:
       # .github/actionlint.yaml silences the one documented key actionlint does not know.
       - name: Lint the workflows
         run: '"$RUNNER_TEMP/actionlint" -color'
+
+      - name: zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          persona: regular
+
+      - name: Workflow lockfile is current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh extension install github/gh-actions-lock --pin "$ACTIONS_LOCK_VERSION"
+          # The local action ./.github/actions/build-site stays `./` (actionlint rejects `$/`): its own pins are SHAs.
+          gh actions-lock --verify --ignore-local-actions
+
+  # Every hook of .pre-commit-config.yaml over every file, catching anything committed by someone without the local git
+  # hook. Not pre-commit/action: a composite action that calls actions/cache by tag, which the "require actions pinned
+  # to a full-length commit SHA" policy refuses. The same steps, every action pinned here, pre-commit installed with
+  # the digests of .github/requirements/requirements.txt.
+  pre-commit:
+    name: pre-commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.x'
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: Install pre-commit
+        run: pip install --require-hashes -r .github/requirements/requirements.txt
+
+      - name: Run every hook on every file
+        run: pre-commit run --all-files --show-diff-on-failure --color=always
