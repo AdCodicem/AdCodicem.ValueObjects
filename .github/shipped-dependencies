@@ -1,11 +1,11 @@
 # The NuGet dependencies whose update changes what the packages ship: one exact package ID per line, compared
-# without regard to case. dependabot-auto-merge.yml titles a Dependabot pull request that updates one of them
-# `fix(deps):`, or `fix(deps)!:` when it crosses a major, so that the commit it is squash-merged into releases
-# what it changes; every other NuGet update keeps Dependabot's `chore(deps):` and releases nothing, unless
-# Dependabot groups a security update, as #166, which then carries no prefix and has to be retitled by hand.
+# without regard to case. renovate.json's "Shipped" rule, which must list the same IDs, titles a Renovate pull request
+# that updates one of them `fix(deps):`, so that its squash commit releases what it changes; every other NuGet update is
+# `build(deps):` and releases nothing. A major of one that breaks consumers is retitled `fix(deps)!:` before it merges.
 # .github/scripts/shipped-dependencies-check.sh, which ci.yml runs after the pack, keeps the list true: it fails
 # when a packed nuspec declares a dependency missing here, when a project under src/ references a package this
-# file does not classify, either way, and when a line names something no package ships or no project references.
+# file does not classify, either way, when a line names something no package ships or no project references, and
+# when renovate.json's rule names other packages than the shipped lines here.
 
 # Declared by a package's nuspec: referenced by a project under src/, or pinned through
 # CentralPackageTransitivePinningEnabled, which makes a pinned transitive package a dependency of the package
@@ -52,9 +52,8 @@ Microsoft.CodeAnalysis.CSharp
 Microsoft.CodeAnalysis.CSharp.Workspaces
 PolySharp
 
-# Referenced by a project under src/ but shipping nothing, marked `!`: MinVer and Microsoft.SourceLink.GitHub
-# stamp the version and the source link, and Microsoft.CodeAnalysis.Analyzers checks the generator's and the code
-# fix's own code, but none changes what ships. An update of one of them stays chore(deps).
+# Referenced by a project under src/ but shipping nothing, marked `!`: MinVer stamps the version, and
+# Microsoft.CodeAnalysis.Analyzers checks the generator's and the code fix's own code, but neither changes what ships.
+# An update of one of them stays build(deps).
 !MinVer
-!Microsoft.SourceLink.GitHub
 !Microsoft.CodeAnalysis.Analyzers
