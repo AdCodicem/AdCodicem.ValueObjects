@@ -54,10 +54,12 @@ document. That means a change to the surface a consumer writes against — an op
 
 The pull request template lists this as a checklist; it is there because these genuinely do drift apart.
 
-## Commit messages — Conventional Commits
+## Pull request titles — Conventional Commits
 
-Version numbers and the changelog are computed from commit history, so commit messages must follow
-[Conventional Commits](https://www.conventionalcommits.org/):
+A pull request is squash-merged, and its title becomes the one commit that lands on `main`. Version numbers and the
+changelog are computed from that history, so the title must follow
+[Conventional Commits](https://www.conventionalcommits.org/) (the `pr-title` check); the commits inside a branch may
+be anything:
 
 ```
 <type>[optional scope]: <description>
@@ -77,41 +79,59 @@ build(pack): point packages at the documentation site
 feat!: drop the implicit conversion to the underlying type
 ```
 
-Dependabot's NuGet pull requests follow the same rule: one that bumps a dependency the packages ship is retitled
-`fix(deps):`, or `fix(deps)!:` for a new major, and every other one stays `chore(deps):`. The other ecosystems keep
-the prefix `.github/dependabot.yml` gives them, none of which releases anything: `ci(deps):` for the release
-tooling, the commit-message linter and the actions, and `chore(deps):` or `chore(deps-dev):` for the site's
-packages. Every Dependabot pull request is squash-merged, so that its title is the commit that lands.
+Renovate's pull requests follow the same rule: one that bumps a dependency the packages ship
+(`.github/shipped-dependencies`) is titled `fix(deps):`, and every other one `build(deps):`, which releases nothing.
+A major update of a shipped dependency that breaks consumers is retitled `fix(deps)!:` before it is merged.
 
-Both a local hook and a CI check validate this. Install the local one once:
+The pre-commit hooks check file hygiene and secrets, and a commit-msg hook keeps your own commit messages
+conventional. Install them once:
 
 ```bash
 pip install pre-commit && pre-commit install
 ```
 
+## Sign off your commits (DCO)
+
+Every commit must certify the [Developer Certificate of Origin](https://developercertificate.org): that you wrote
+it, or otherwise have the right to submit it under the project's license. Sign off with `-s`, which adds a
+`Signed-off-by` line with your name and email:
+
+```bash
+git commit -s -m "fix: handle an empty input"
+```
+
+The `DCO` check fails a pull request with an unsigned commit. To sign off the commits of a branch already pushed:
+
+```bash
+git rebase --signoff origin/main
+git push --force-with-lease
+```
+
+Commits made by the project's GitHub Apps (Renovate, the release App) are exempt; merges made in GitHub's interface
+are signed off by GitHub.
+
 ## Pull requests
 
 1. Branch from `main`.
-2. Keep it focused — one logical change.
-3. Keep it to 100 commits or fewer. `main` takes a linear history, and a pull request lands with *Rebase and merge*
-   so that each Conventional Commit reaches the changelog. GitHub refuses to rebase more than 100 commits, and its
-   web UI reports that as a conflict that does not exist. Split larger work into pull requests stacked on one
-   another.
-4. Add or update tests. The four suites, the unit suite split into a project per package family, have distinct jobs,
+2. Keep it focused — one logical change, and one Conventional Commit title that describes it.
+3. Add or update tests. The four suites, the unit suite split into a project per package family, have distinct jobs,
    described in [Testing](https://adcodicem.github.io/AdCodicem.ValueObjects/docs/testing); a defect confined to the
    descriptor is invisible to the typed-path unit tests, so check which surface your change actually touches. Codecov
    reports on each pull request that runs the suites: 95 % of the lines it changes covered, the project's coverage down
    by half a point at most. That is a floor, and 100 % of the patch is the aim — but coverage is a signal, not a goal: a
    defensive branch no test reaches stays, a private member is covered through its callers or not at all, and code goes
    only when no input can reach it. The full rule is in [ADR-0006](docs/adr/0006-coverage-is-a-signal-not-a-goal.md).
-5. Run `dotnet format whitespace . --folder` before pushing — CI checks it with `--verify-no-changes`, and the build
+4. Run `dotnet format whitespace . --folder` before pushing — CI checks it with `--verify-no-changes`, and the build
    holds the code to the style rules.
-6. Open the PR and fill in the template.
+5. Open the PR and fill in the template.
 
-Three checks must pass before a pull request merges: **build and test** (`ci.yml`), which fails unless every job of the
-run succeeds; **workflows** (`lint.yml`), which runs [actionlint](https://github.com/rhysd/actionlint)
-over every workflow, the ones that never run on a pull request included; and **conventional commits** (`lint.yml`),
-which checks every commit message of the pull request. Every pull request runs the whole of `ci.yml`, whatever it
+Five checks must pass before a pull request merges, and the branch must be up to date with `main`: **build and test**
+(`ci.yml`), which fails unless every job of the run succeeds, the DCO and dependency review jobs included;
+**workflows** (`lint.yml`), which runs [actionlint](https://github.com/rhysd/actionlint) and
+[zizmor](https://docs.zizmor.sh/) over every workflow, the ones that never run on a pull request included, and checks
+that `.github/workflows/actions.lock` is current; **pr-title** (`lint.yml`), the title's Conventional Commit;
+**pre-commit** (`lint.yml`), every hook of `.pre-commit-config.yaml` over every file; and **CodeQL** (`codeql.yml`),
+which fails on a new alert of error or high severity. Every pull request runs the whole of `ci.yml`, whatever it
 changes ([ADR-0016](docs/adr/0016-run-every-job-on-every-pull-request.md)), in about six minutes: the build, every
 test suite, the compiled model, the pack and its checks, and two jobs of `heavy.yml`. **native AOT** publishes the
 applications of `tests/NativeAot` with native AOT and fails on a trimming or AOT warning, the known ones of
