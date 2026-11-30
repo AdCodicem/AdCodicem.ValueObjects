@@ -29,14 +29,12 @@ The generator, every diagnostic, the analyzers and code fixes, incremental cachi
 ## Published snippets
 
 - `DocumentationSnippetTests` runs the generator and six analyzers over every ```` ```csharp ```` block of
-  `skills/value-objects/`, `README.md` and `website/docs/` (the homepage example included, through
+  `README.md` and `website/docs/` (the homepage example included, through
   `website/docs/_homepage-example.md`; `website/versioned_docs/` is out of scope, describing older releases), compiled
   against Microsoft.Extensions.Logging.Abstractions and Microsoft.Extensions.Telemetry.Abstractions with
   Microsoft.Gen.Logging running.
-- A skill snippet must compile outright; a README or site snippet is prose and may elide a body, so only the declaration
-  the generator sees is held to account. `VO0042` is never checked there (it needs `PublishAot`).
+- A README or site snippet is prose and may elide a body, so only the declaration the generator sees is held to
+  account. `VO0042` is never checked there (it needs `PublishAot`).
 - Tag a wiring or usage fragment ```` ```csharp skip ````, and any block showing a third-party serializer's attribute
   (Orleans, protobuf-net, MessagePack, MemoryPack, Newtonsoft.Json): the snippets reference none of them, while
   `[DataContract]`, `[XmlType]` and `[Serializable]` come with the framework.
-- `SkillCoverageTests` reads the shipped assemblies and fails when an option, a hook, a diagnostic or an error code is
-  missing from `skills/value-objects/`: add the entry it names.

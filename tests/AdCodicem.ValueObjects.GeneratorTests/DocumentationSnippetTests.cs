@@ -5,30 +5,22 @@ using Microsoft.CodeAnalysis;
 namespace AdCodicem.ValueObjects.GeneratorTests;
 
 /// <summary>
-/// Runs the generator and the analyzers over every C# snippet the repository publishes: the agent skill
-/// (<c>skills/value-objects/</c>), the README, and the documentation site.
+/// Runs the generator and the analyzers over every C# snippet the repository publishes: the README, the packages'
+/// READMEs and the documentation site.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The authoring surface is written down in four places, and a reader cannot tell that one of them has gone
-/// stale — least of all an agent, which will write exactly what it is told. The README taught
-/// <c>private static NormalizeCore</c> for a while after hooks became interfaces: code that compiles, that
-/// <c>VO0011</c> flags, and that the generator never calls. These tests are how that stops happening silently.
+/// The authoring surface is written down in several places, and a reader cannot tell that one of them has gone
+/// stale. The README taught <c>private static NormalizeCore</c> for a while after hooks became interfaces: code
+/// that compiles, that <c>VO0011</c> flags, and that the generator never calls. These tests are how that stops
+/// happening silently.
 /// </para>
 /// <para>
-/// Two contracts, because the two kinds of text promise different things:
-/// </para>
-/// <list type="bullet">
-/// <item>
-/// A snippet in the **skill** must generate and compile cleanly: an agent copies it verbatim, so it has to be
-/// real code.
-/// </item>
-/// <item>
-/// A snippet in the **README or the site** is prose, and elides bodies on purpose. What is checked there is the
+/// A snippet in the README or the site is prose, and elides bodies on purpose. What is checked there is the
 /// declaration the generator and the analyzers see — the attribute, the hook interfaces, the shape of the type
-/// — with only the noise an elision makes tolerated.
-/// </item>
-/// </list>
+/// — with only the noise an elision makes tolerated. The agent skill moved to the AdCodicem/skills marketplace
+/// (<c>plugins/dotnet/skills/value-objects/</c>), out of these tests' reach.
+/// </para>
 /// <para>
 /// A fenced block tagged <c>csharp</c> is checked. One tagged <c>csharp skip</c> is not: wiring examples name
 /// packages this test project does not reference (ASP.NET Core, EF Core, Dapper, FluentValidation, the contract
@@ -48,29 +40,10 @@ public sealed partial class DocumentationSnippetTests
     /// </summary>
     private static readonly string[] ElisionNoise = ["CS0103", "CS1525"];
 
-    /// <summary>Snippets of the skill, as (repository-relative file, index within it).</summary>
-    public static TheoryData<string, int> SkillSnippets() => Enumerate(SkillFiles());
-
     /// <summary>Snippets of the repository's README, the packages' READMEs and the documentation site.</summary>
     public static TheoryData<string, int> DocumentationSnippets()
         => Enumerate(
             ["README.md", "src/AdCodicem.ValueObjects/README.md", "src/PackageReadme.md", .. DocumentationSite()]);
-
-    [Theory]
-    [MemberData(nameof(SkillSnippets))]
-    public async Task Every_snippet_in_the_skill_generates_and_compiles(string file, int index)
-    {
-        var snippet = Snippets(file)[index];
-
-        var run = GeneratorHarness.Run(snippet, references: GeneratorHarness.LoggingReferences, withLoggingGenerator: true);
-
-        run.Diagnostics.Should().BeEmpty(
-            "the skill must not teach a declaration the generator rejects ({0}, snippet {1})", file, index);
-        run.CompilationDiagnostics.Should().BeEmpty(
-            "the skill must not teach code that does not compile ({0}, snippet {1})", file, index);
-
-        await AnalyzersShouldBeSilent(snippet, file, index);
-    }
 
     [Theory]
     [MemberData(nameof(DocumentationSnippets))]
@@ -91,78 +64,13 @@ public sealed partial class DocumentationSnippetTests
         await AnalyzersShouldBeSilent(snippet, file, index);
     }
 
-    [Fact]
-    public void The_skill_ships_the_files_it_advertises()
-    {
-        File.Exists(Path.Combine(SkillDirectory(), "SKILL.md")).Should().BeTrue();
-
-        foreach (var reference in new[] { "authoring.md", "integrations.md", "identifiers.md", "diagnostics.md" })
-        {
-            File.Exists(Path.Combine(SkillDirectory(), "references", reference))
-                .Should().BeTrue("SKILL.md points readers at references/{0}", reference);
-        }
-    }
-
-    [Fact]
-    public void The_skill_declares_a_name_and_a_description()
-    {
-        var text = File.ReadAllText(Path.Combine(SkillDirectory(), "SKILL.md"));
-
-        text.Should().StartWith("---", "a skill is recognized by its YAML front matter");
-        text.Should().Contain("\nname: value-objects\n");
-        text.Should().Contain("\ndescription: ");
-
-        // The front matter drives whether an agent loads the skill at all, so it has to name the library.
-        text.Should().Contain("AdCodicem.ValueObjects");
-    }
-
-    /// <summary>
-    /// Keeps the front matter one <c>key: value</c> per line: a value wrapped onto lines starting in the first column, as
-    /// the description once was, is no YAML a host reads, and the length check below would measure its first line alone.
-    /// </summary>
-    [Fact]
-    public void The_front_matter_holds_one_key_and_its_value_per_line()
-    {
-        var frontMatter = File.ReadLines(Path.Combine(SkillDirectory(), "SKILL.md")).Skip(1).TakeWhile(static line => line != "---").ToList();
-
-        frontMatter.Should().NotBeEmpty()
-            .And.OnlyContain(static line => FrontMatterEntry().IsMatch(line), "a value continued on a line of its own is no YAML a host reads");
-    }
-
-    /// <summary>
-    /// Keeps the description within the 1024 characters the skill format allows: a validator refuses a longer one, and a
-    /// host cuts it, which loses its end, the clause that says when to load the skill.
-    /// </summary>
-    [Fact]
-    public void The_description_stays_within_the_formats_limit()
-    {
-        var description = File.ReadLines(Path.Combine(SkillDirectory(), "SKILL.md"))
-            .First(static line => line.StartsWith("description: ", StringComparison.Ordinal))["description: ".Length..];
-
-        description.Length.Should().BeLessThanOrEqualTo(1024, "the skill format allows a description of 1024 characters at most");
-    }
-
-    /// <summary>
-    /// Keeps the entry point short enough to be worth loading, as the skill format expects.
-    /// </summary>
-    [Fact]
-    public void The_entry_point_stays_under_the_line_budget()
-    {
-        var lines = File.ReadAllLines(Path.Combine(SkillDirectory(), "SKILL.md"));
-
-        lines.Length.Should().BeLessThan(500, "detail belongs in references/, which is loaded on demand");
-    }
-
     /// <summary>
     /// Guards the extraction itself: a regular expression that silently stopped matching would turn every other
     /// test in this file green while checking nothing.
     /// </summary>
     [Fact]
-    public void Both_corpora_carry_snippets_to_check()
-    {
-        SkillSnippets().Should().HaveCountGreaterThan(5);
-        DocumentationSnippets().Should().HaveCountGreaterThan(3);
-    }
+    public void The_documentation_carries_snippets_to_check()
+        => DocumentationSnippets().Should().HaveCountGreaterThan(3);
 
     private static async Task AnalyzersShouldBeSilent(string snippet, string file, int index)
     {
@@ -224,8 +132,6 @@ public sealed partial class DocumentationSnippetTests
             .Select(match => match.Groups["code"].Value)];
     }
 
-    private static IReadOnlyList<string> SkillFiles() => Relative(SkillDirectory(), "*.md");
-
     /// <summary>
     /// The hand-written pages of the documentation site, excluding <c>docs/api/</c>: that directory is
     /// generated from XML doc comments by DocFX, its fenced blocks are member signatures rather than
@@ -247,8 +153,6 @@ public sealed partial class DocumentationSnippetTests
             .Select(path => Path.GetRelativePath(RepositoryRoot(), path).Replace('\\', '/'))
             .OrderBy(path => path, StringComparer.Ordinal)];
 
-    private static string SkillDirectory() => Path.Combine(RepositoryRoot(), "skills", "value-objects");
-
     private static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -264,8 +168,4 @@ public sealed partial class DocumentationSnippetTests
 
     [GeneratedRegex(@"^```csharp(?<meta>[^\r\n]*)\r?\n(?<code>.*?)^```", RegexOptions.Multiline | RegexOptions.Singleline)]
     private static partial Regex FencedBlock();
-
-    /// <summary>A line of YAML front matter holding a key and its value, which no later line continues.</summary>
-    [GeneratedRegex(@"^[a-z][a-z-]*: \S")]
-    private static partial Regex FrontMatterEntry();
 }
