@@ -76,7 +76,7 @@
     <PackageVersion Include="FsCheck" Version="3.6.0" />
     <!-- Microsoft.Extensions.AI ships one line for every runtime, the next major's included: an application on it
          references 10.x, whose abstractions resolve at the AI package's floor. -->
-    <PackageVersion Include="Microsoft.Extensions.AI" Version="10.10.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="10.11.1" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <!-- NSwag's document generation and Confluent's JSON serdes for the Schema Registry, which the NJsonSchema package
          plugs into, at their current stables; the Kafka client's native library comes with the serdes, which never
