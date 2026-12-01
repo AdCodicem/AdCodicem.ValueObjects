@@ -81,7 +81,7 @@
     <!-- NSwag's document generation and Confluent's JSON serdes for the Schema Registry, which the NJsonSchema package
          plugs into, at their current stables; the Kafka client's native library comes with the serdes, which never
          load it, and is referenced only to leave it out of the output. -->
-    <PackageVersion Include="NSwag.AspNetCore" Version="14.7.1" />
+    <PackageVersion Include="NSwag.AspNetCore" Version="14.8.0" />
     <PackageVersion Include="Confluent.SchemaRegistry.Serdes.Json" Version="2.16.0" />
     <PackageVersion Include="librdkafka.redist" Version="2.16.0" />
     <!-- The gRPC servers and client the protobuf-net and gRPC packages plug into, at their current stables: one line for
