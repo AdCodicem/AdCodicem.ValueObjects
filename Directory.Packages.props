@@ -178,7 +178,7 @@
     <!-- Validates what the serializer writes against the JSON Schema exported for it, under draft 2020-12, the draft
          System.Text.Json exports. BSD-3-Clause, as is the package of its author it depends on, the others being
          Microsoft's, under MIT; JsonSchema.Net, which it replaces, moved to the Open Source Maintenance Fee EULA at 9.0. -->
-    <PackageVersion Include="LateApexEarlySpeed.Json.Schema" Version="4.2.4" />
+    <PackageVersion Include="LateApexEarlySpeed.Json.Schema" Version="5.0.0" />
     <!-- The attribute a consumer derives to classify a value object as personal data, which the generator recognizes
          by name: the tests classify value objects as a consumer does, and no package under src/ references it. At the
          version Microsoft.Extensions.Telemetry.Abstractions asks for, which a lower pin would fail the restore of
