@@ -72,7 +72,7 @@
     <!-- The AI package's floor, the version it is built against
          (docs/adr/0010-version-every-package-in-lockstep-independently-of-dotnet.md). Its net10.0 asset depends on
          nothing. -->
-    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="10.11.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="10.11.1" />
     <!-- The Model Context Protocol package's floor, the version it is built against
          (docs/adr/0010-version-every-package-in-lockstep-independently-of-dotnet.md). ModelContextProtocol.Core comes with
          it at exactly that version, and Microsoft.Extensions.Hosting.Abstractions and Caching.Abstractions at their
@@ -144,7 +144,7 @@
          that enqueues their messages; no package under src/ references them. -->
     <PackageVersion Include="Testcontainers.Azurite" Version="4.16.0" />
     <PackageVersion Include="Azure.Storage.Queues" Version="12.28.1" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
     <!-- Pinned explicitly: Microsoft.Data.SqlClient, which the SQL Server provider brings, asks for 9.0.11, which carries
          GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7. Only the SQL Server tests, the sample and the compiled model reach
@@ -183,14 +183,14 @@
          by name: the tests classify value objects as a consumer does, and no package under src/ references it. At the
          version Microsoft.Extensions.Telemetry.Abstractions asks for, which a lower pin would fail the restore of
          (NU1109). -->
-    <PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="10.11.0" />
+    <PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="10.11.1" />
     <!-- The logging generator, Microsoft.Gen.Logging, which the generator tests run over snippets and the Redaction
          fixture compiles with, and LogPropertiesAttribute; it replaces Microsoft.Extensions.Logging's [LoggerMessage]
          generator in every project it reaches. EnableRedaction(), which the unit suite logs through, and the redactors it
          registers. No package under src/ references them. -->
-    <PackageVersion Include="Microsoft.Extensions.Telemetry.Abstractions" Version="10.11.0" />
-    <PackageVersion Include="Microsoft.Extensions.Telemetry" Version="10.11.0" />
-    <PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="10.11.0" />
+    <PackageVersion Include="Microsoft.Extensions.Telemetry.Abstractions" Version="10.11.1" />
+    <PackageVersion Include="Microsoft.Extensions.Telemetry" Version="10.11.1" />
+    <PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="10.11.1" />
     <!-- The formatter, the filter language and the Microsoft.Extensions.Logging provider the unit suite drives the Serilog
          package through, as an application does; no package under src/ references them. -->
     <PackageVersion Include="Serilog.Formatting.Compact" Version="3.0.0" />
@@ -199,8 +199,8 @@
     <!-- FunctionInvokingChatClient and ChatResponse<T>, which the unit suite drives the AI package through, as an
          application does, and the OpenAI adapter whose strict-mode request it captures; no package under src/ references
          them. Microsoft.Extensions.AI has no 10.10.1. -->
-    <PackageVersion Include="Microsoft.Extensions.AI" Version="10.11.0" />
-    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="10.11.1" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.1" />
     <!-- Agent Framework's ChatClientAgent, which the unit suite runs the AI package's tools and response format through,
          as an application does; no package under src/ references it. -->
     <PackageVersion Include="Microsoft.Agents.AI" Version="1.28.0" />
