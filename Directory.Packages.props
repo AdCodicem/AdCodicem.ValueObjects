@@ -137,13 +137,13 @@
     <PackageVersion Include="NSubstitute.Analyzers.CSharp" Version="1.0.17" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.16.0" />
-    <PackageVersion Include="Testcontainers.MsSql" Version="4.16.0" />
-    <PackageVersion Include="Testcontainers.MongoDb" Version="4.16.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.MongoDb" Version="4.17.0" />
     <!-- Azurite, the storage emulator the Functions host's queue triggers run on in the integration suite, and the client
          that enqueues their messages; no package under src/ references them. -->
-    <PackageVersion Include="Testcontainers.Azurite" Version="4.16.0" />
-    <PackageVersion Include="Azure.Storage.Queues" Version="12.28.1" />
+    <PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
+    <PackageVersion Include="Azure.Storage.Queues" Version="12.28.2" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
     <!-- Pinned explicitly: Microsoft.Data.SqlClient, which the SQL Server provider brings, asks for 9.0.11, which carries
@@ -194,7 +194,7 @@
     <!-- The formatter, the filter language and the Microsoft.Extensions.Logging provider the unit suite drives the Serilog
          package through, as an application does; no package under src/ references them. -->
     <PackageVersion Include="Serilog.Formatting.Compact" Version="3.0.0" />
-    <PackageVersion Include="Serilog.Expressions" Version="5.0.0" />
+    <PackageVersion Include="Serilog.Expressions" Version="5.1.0" />
     <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
     <!-- FunctionInvokingChatClient and ChatResponse<T>, which the unit suite drives the AI package through, as an
          application does, and the OpenAI adapter whose strict-mode request it captures; no package under src/ references
