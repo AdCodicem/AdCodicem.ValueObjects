@@ -29,4 +29,5 @@ named in each entry; the integration suite builds `Fixtures.Functions` without r
 - `Functions`, built by the integration suite without referencing its assembly: the Azure Functions application it runs
   in the host's container. Keep `ConfigureFunctionsWorkerDefaults(...)` out of its `Program.cs`: the integration's
   analyzer `RegistrationExpectedInASPNetIntegration` (Http.AspNetCore.Analyzers 1.0.4) throws AD0001 on a file
-  declaring `Main` that calls it, which fails the build under `TreatWarningsAsErrors`.
+  declaring `Main` that calls it at the start of an indented statement, which fails the build under
+  `TreatWarningsAsErrors` (Azure/azure-functions-dotnet-worker#3520).
