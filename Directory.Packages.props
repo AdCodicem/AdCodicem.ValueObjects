@@ -229,4 +229,20 @@
     <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
   </ItemGroup>
 
+  <!--
+    Entity Framework Core 11, for the net11.0 target of tests/AdCodicem.ValueObjects.UnitTests.EfCore alone, the one
+    project targeting it (issue #154): the packages target net10.0 and ask for EF Core 10.0.12 or later, and that target
+    runs the conventions, the converters and the .Value translator over EF Core 11 as well. Transitive pinning would
+    otherwise hold EF Core 11's own dependencies to the 10.0 pins above (NU1109).
+  -->
+  <ItemGroup Label="Entity Framework Core 11" Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageVersion Update="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
+    <PackageVersion Update="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageVersion Update="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.Extensions.Options" Version="11.0.1" />
+  </ItemGroup>
+
 </Project>

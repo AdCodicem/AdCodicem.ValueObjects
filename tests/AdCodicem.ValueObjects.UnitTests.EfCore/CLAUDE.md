@@ -5,6 +5,9 @@ conventions and converters, keys, CHECK constraints, primitive collections, `.Va
 suite's conventions are in `tests/AdCodicem.ValueObjects.UnitTests/CLAUDE.md`, each package's traps in its
 `src/<Package>/CLAUDE.md` (none for Identifiers.EntityFrameworkCore).
 
+- It targets net10.0 and net11.0: EF Core 10, the packages' floor, and EF Core 11, whose versions the conditioned
+  `Entity Framework Core 11` group of `Directory.Packages.props` sets, EF Core's own dependencies included (transitive
+  pinning). A test that only one version passes says why under `#if NET11_0_OR_GREATER`.
 - EF Core builds a model once per context type: each model shape gets a context type of its own.
 - `EF.IsDesignTime` is global: a test setting it joins the `EntityFrameworkCoreDesignTime` collection, run alone, and
   gives it back.

@@ -6,6 +6,13 @@
   -->
   <Import Project="..\UnitTests.props" />
 
+  <!-- EF Core 10, the packages' floor, and EF Core 11 (issue #154), whose versions Directory.Packages.props sets for the
+       net11.0 target. Directory.Build.props sets one target for every project, cleared here. -->
+  <PropertyGroup>
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\AdCodicem.ValueObjects.EntityFrameworkCore\AdCodicem.ValueObjects.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\src\AdCodicem.ValueObjects.Identifiers.EntityFrameworkCore\AdCodicem.ValueObjects.Identifiers.EntityFrameworkCore.csproj" />
