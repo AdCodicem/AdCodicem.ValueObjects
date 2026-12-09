@@ -334,6 +334,70 @@ public static class GeneratorHarness
     }
 
     /// <summary>
+    /// Applies a code fix to the diagnostics the generator reports that it fixes, one at a time, until it offers to fix
+    /// none, as a developer accepting each fix in turn would.
+    /// </summary>
+    /// <typeparam name="TCodeFix">Code fix to apply.</typeparam>
+    /// <param name="source">Source to compile. A namespace and usings are added if absent.</param>
+    /// <returns>The fixed source.</returns>
+    public static async Task<string> FixGeneratorDiagnosticsAsync<TCodeFix>(string source)
+        where TCodeFix : CodeFixProvider, new()
+    {
+        var fix = new TCodeFix();
+        var text = Wrap(source);
+
+        // One round per diagnostic; a fix that does not silence its diagnostic would otherwise loop for ever.
+        for (var round = 0; round < 16; round++)
+        {
+            using var workspace = new AdhocWorkspace();
+            var document = Document(workspace, text, references: null);
+
+            CodeAction? action = null;
+            foreach (var diagnostic in (await GeneratorDiagnosticsAsync(document))
+                         .Where(candidate => fix.FixableDiagnosticIds.Contains(candidate.Id))
+                         .OrderBy(candidate => candidate.Location.SourceSpan.Start))
+            {
+                action = (await OfferedFixesAsync(fix, document, diagnostic)).SingleOrDefault();
+                if (action is not null)
+                {
+                    break;
+                }
+            }
+
+            if (action is null)
+            {
+                return text;
+            }
+
+            text = await ApplyAsync(action, document);
+        }
+
+        throw new InvalidOperationException("The code fix did not silence the diagnostics it fixes.");
+    }
+
+    /// <summary>
+    /// Runs the generator over source and asks a code fix what it offers for each diagnostic the generator reports that
+    /// it fixes, in source order.
+    /// </summary>
+    /// <param name="fix">The code fix.</param>
+    /// <param name="source">Source of the document. A namespace and usings are added if absent.</param>
+    /// <returns>The titles of the code actions offered, one list per diagnostic.</returns>
+    public static async Task<IReadOnlyList<IReadOnlyList<string>>> OfferedGeneratorFixTitlesAsync(CodeFixProvider fix, string source)
+    {
+        using var workspace = new AdhocWorkspace();
+        var document = Document(workspace, Wrap(source), references: null);
+        var offered = new List<IReadOnlyList<string>>();
+        foreach (var diagnostic in (await GeneratorDiagnosticsAsync(document))
+                     .Where(candidate => fix.FixableDiagnosticIds.Contains(candidate.Id))
+                     .OrderBy(candidate => candidate.Location.SourceSpan.Start))
+        {
+            offered.Add([.. (await OfferedFixesAsync(fix, document, diagnostic)).Select(action => action.Title)]);
+        }
+
+        return offered;
+    }
+
+    /// <summary>
     /// Applies the fix-all of a code fix to every diagnostic the compiler reports that it fixes in the document at once,
     /// as an IDE does to fix all occurrences in a document.
     /// </summary>
@@ -475,6 +539,20 @@ public static class GeneratorHarness
         return await output
             .WithAnalyzers([new TAnalyzer()], new AnalyzerOptions([], options ?? new AnalyzerConfiguration()))
             .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Runs the generators over the compilation of a document and returns what they report, each diagnostic located by
+    /// the path and the span of the declaration in the document, as the IDE hands it to a code fix.
+    /// </summary>
+    private static async Task<ImmutableArray<Diagnostic>> GeneratorDiagnosticsAsync(Document document)
+    {
+        var compilation = await document.Project.GetCompilationAsync(TestContext.Current.CancellationToken);
+        CSharpGeneratorDriver
+            .Create(GeneratorsFor(withJsonGenerator: false, withLoggingGenerator: false), parseOptions: ParseOptions)
+            .RunGeneratorsAndUpdateCompilation(compilation!, out _, out var diagnostics);
+
+        return diagnostics;
     }
 
     private static async Task<List<CodeAction>> OfferedFixesAsync(CodeFixProvider fix, Document document, Diagnostic diagnostic)

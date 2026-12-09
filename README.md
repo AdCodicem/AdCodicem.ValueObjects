@@ -776,15 +776,15 @@ There is no `VO0012`.
 
 | Id | Severity | Meaning |
 | --- | --- | --- |
-| `VO0001` | Error | The type is not `partial`. |
-| `VO0002` | Error | The type is not a `readonly struct`: a class, an interface, a record, a `ref struct`, or a struct without `readonly`. |
+| `VO0001` | Error | The type is not `partial`. A code fix adds it. |
+| `VO0002` | Error | The type is not a `readonly struct`: a class, an interface, a record, a `ref struct`, or a struct without `readonly`. A code fix declares a struct `readonly`, dropping `ref`. |
 | `VO0003` | Error | Unsupported underlying type. |
 | `VO0005` | Error | A closed value set declares no value. |
 | `VO0007` | Error | Arithmetic requested on a non-numeric type. |
 | `VO0008` | Warning | Text options (`MinLength`, `MaxLength`, `Unicode = false`) on a non-string type. |
-| `VO0009` | Error | A containing type is not `partial`. |
+| `VO0009` | Error | A containing type is not `partial`. A code fix declares every type around the value object `partial`. |
 | `VO0010` | Error | An uninitialized value object. |
-| `VO0011` | Warning | A rule written without declaring its hook interface, so the generator will never call it. |
+| `VO0011` | Warning | A rule written without declaring its hook interface, so the generator will never call it. A code fix declares the interface the member implements. |
 | `VO0015` | Error | A malformed entity identifier prefix. |
 | `VO0016` | Error | Two types claiming the same prefix. |
 | `VO0017` | Error | A normalization hook on an entity identifier, which owns its own. |

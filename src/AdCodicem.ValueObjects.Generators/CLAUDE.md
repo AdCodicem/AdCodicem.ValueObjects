@@ -45,6 +45,10 @@ Targets `netstandard2.0`, ships inside the `AdCodicem.ValueObjects` package (not
   referencing the generator by project must `<Import>` that file itself, as RdgTests does, or the analyzer sees nothing.
 - `KnownValueMemberCodeFixProvider` (`src/AdCodicem.ValueObjects.CodeFixes`) rewrites the obsolete `[KnownValue]` constructor taking a name and a
   value (`VO0034`).
+- `DeclarationCodeFixProvider` fixes diagnostics the generator reports (`VO0001`, `VO0002`, `VO0009`), located by a
+  path and a span rather than a tree; GeneratorTests drive it through `GeneratorHarness.FixGeneratorDiagnosticsAsync`.
+  `VO0009` comes only once `ValidateDeclaration` accepts the type itself. `DeclareHookCodeFixProvider` (`VO0011`) reads
+  the hook from the member, so a hook added to the analyzer needs a case there too.
 - A satellite API an analyzer names in a string is checked against the satellite in its family's project of the unit
   suite, since nothing else compiles the string against the satellite: rename both in one pull request. Serialization's
   `SerializerContractDiagnosticTests` runs `VO0043` over the real protobuf-net, MessagePack and Newtonsoft.Json.
