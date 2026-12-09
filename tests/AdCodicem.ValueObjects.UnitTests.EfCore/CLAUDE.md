@@ -7,7 +7,8 @@ suite's conventions are in `tests/AdCodicem.ValueObjects.UnitTests/CLAUDE.md`, e
 
 - It targets net10.0 and net11.0: EF Core 10, the packages' floor, and EF Core 11, whose versions the conditioned
   `Entity Framework Core 11` group of `Directory.Packages.props` sets, EF Core's own dependencies included (transitive
-  pinning). A test that only one version passes says why under `#if NET11_0_OR_GREATER`.
+  pinning). A test that only one version passes says why under `#if NET11_0_OR_GREATER`. Each framework writes its own
+  `unit.efcore.cobertura.xml`, which `ci.yml` checks and uploads, counting one report name per family.
 - EF Core builds a model once per context type: each model shape gets a context type of its own.
 - `EF.IsDesignTime` is global: a test setting it joins the `EntityFrameworkCoreDesignTime` collection, run alone, and
   gives it back.
