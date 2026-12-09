@@ -178,7 +178,7 @@ public sealed class FunctionsHostFixture : IAsyncLifetime
         var builder = new ContainerBuilder(HostImage)
             .WithNetwork(_network)
             .WithPortBinding(80, assignRandomHostPort: true)
-            .WithResourceMapping(new DirectoryInfo(Application()), "/home/site/wwwroot")
+            .WithResourceMapping(DirectoryPath.Of(Application()), DirectoryPath.Of("/home/site/wwwroot"))
             .WithEnvironment("FIXTURE_ORDER", order)
             .WithEnvironment("AzureWebJobsStorage", Storage)
             .WithEnvironment("AzureWebJobsSecretStorageType", "files")
