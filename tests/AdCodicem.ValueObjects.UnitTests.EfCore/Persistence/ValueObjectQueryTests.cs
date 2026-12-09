@@ -36,6 +36,25 @@ public sealed class ValueObjectQueryTests : IDisposable
 
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
 
+    /// <summary>
+    /// The <c>CAST</c> of an expression to its own store type on SQLite, which EF Core 10 writes and EF Core 11, which
+    /// leaves the no-op casts out, does not.
+    /// </summary>
+    private static string Cast(string expression, string storeType)
+#if NET11_0_OR_GREATER
+        => expression;
+#else
+        => $"CAST({expression} AS {storeType})";
+#endif
+
+    /// <summary>The same cast as Npgsql writes it, which EF Core 11 leaves out too.</summary>
+    private static string PostgreSqlCast(string expression, string storeType)
+#if NET11_0_OR_GREATER
+        => expression;
+#else
+        => $"{expression}::{storeType}";
+#endif
+
     public ValueObjectQueryTests() => _connection.Open();
 
     public void Dispose() => _connection.Dispose();
@@ -204,7 +223,7 @@ public sealed class ValueObjectQueryTests : IDisposable
         // the column's collation decides.
 #pragma warning disable CA1310
         var byIbans = context.Orders.Where(order => order.Ibans.Any(iban => iban.Value.StartsWith(prefix))).Select(order => order.Id);
-        byIbans.ToQueryString().Should().Contain("""json_each("o"."Ibans")""").And.Contain("""WHERE CAST("i"."value" AS TEXT) LIKE @prefix_startswith""");
+        byIbans.ToQueryString().Should().Contain("""json_each("o"."Ibans")""").And.Contain($"""WHERE {Cast("\"i\".\"value\"", "TEXT")} LIKE @prefix_startswith""");
         (await byIbans.ToListAsync(TestContext.Current.CancellationToken)).Should().Equal(1);
 
         var byOptional = context.Orders
@@ -213,17 +232,17 @@ public sealed class ValueObjectQueryTests : IDisposable
         (await byOptional.ToListAsync(TestContext.Current.CancellationToken)).Should().Equal(1);
 
         var byQuantities = context.Orders.Where(order => order.Quantities.Any(quantity => quantity.Value > least)).Select(order => order.Id);
-        byQuantities.ToQueryString().Should().Contain("""WHERE CAST("q"."value" AS INTEGER) > @least""");
+        byQuantities.ToQueryString().Should().Contain($"""WHERE {Cast("\"q\".\"value\"", "INTEGER")} > @least""");
         (await byQuantities.ToListAsync(TestContext.Current.CancellationToken)).Should().Equal(1);
 
         await using var postgreSql = new PostgreSqlOrderContext();
         postgreSql.Orders.Where(order => order.Ibans.Any(iban => iban.Value.StartsWith(prefix))).ToQueryString()
             .Should().Contain("""FROM unnest(o."Ibans") AS i(value)""")
-            .And.Contain("""WHERE i.value::character varying(34) LIKE @prefix_startswith""");
+            .And.Contain($"WHERE {PostgreSqlCast("i.value", "character varying(34)")} LIKE @prefix_startswith");
         postgreSql.Orders.Where(order => order.OptionalIbans.Any(iban => iban!.Value.Value.StartsWith(prefix))).ToQueryString()
             .Should().Contain("""FROM unnest(o."OptionalIbans") AS o0(value)""");
         postgreSql.Orders.Where(order => order.Quantities.Any(quantity => quantity.Value > least)).ToQueryString()
-            .Should().Contain("""WHERE q.value::smallint > @least""");
+            .Should().Contain($"WHERE {PostgreSqlCast("q.value", "smallint")} > @least");
 #pragma warning restore CA1310
     }
 
@@ -239,11 +258,11 @@ public sealed class ValueObjectQueryTests : IDisposable
         var prefix = "FR";
 
         var byParent = context.Orders.Where(order => order.Parent!.Iban.Value.StartsWith(prefix)).Select(order => order.Id);
-        byParent.ToQueryString().Should().Contain("LEFT JOIN").And.Contain("""CAST("o0"."Iban" AS TEXT) LIKE @prefix_startswith""");
+        byParent.ToQueryString().Should().Contain("LEFT JOIN").And.Contain($"""{Cast("\"o0\".\"Iban\"", "TEXT")} LIKE @prefix_startswith""");
         (await byParent.ToListAsync(TestContext.Current.CancellationToken)).Should().Equal(2);
 
         var coalesced = context.Orders.Where(order => (order.Previous ?? order.Iban).Value.StartsWith(prefix)).Select(order => order.Id);
-        coalesced.ToQueryString().Should().Contain("""CAST(COALESCE("o"."Previous", "o"."Iban") AS TEXT) LIKE @prefix_startswith""");
+        coalesced.ToQueryString().Should().Contain($"""{Cast("COALESCE(\"o\".\"Previous\", \"o\".\"Iban\")", "TEXT")} LIKE @prefix_startswith""");
         (await coalesced.ToListAsync(TestContext.Current.CancellationToken)).Should().BeEmpty("the first order's previous IBAN is Belgian");
     }
 
@@ -385,7 +404,7 @@ public sealed class ValueObjectQueryTests : IDisposable
         context.Invoking(c => c.Orders.Where(order => order.Iban.CountryCode == prefix).ToQueryString())
             .Should().Throw<InvalidOperationException>().WithMessage("*could not be translated*");
         context.Orders.Where(order => ((string)order.Iban).StartsWith(prefix)).ToQueryString()
-            .Should().Contain("""CAST("o"."Iban" AS TEXT) LIKE""", "a conversion operator is Entity Framework Core's cast, as before");
+            .Should().Contain($"""{Cast("\"o\".\"Iban\"", "TEXT")} LIKE""", "a conversion operator is Entity Framework Core's cast, as before");
         context.Invoking(c => c.Orders.Where(order => EF.Property<string>(order, nameof(Order.Iban)).StartsWith(prefix)).ToList())
             .Should().Throw<InvalidCastException>();
 #pragma warning disable CA1310 // A query, whose comparison the column's collation decides, not code to run.

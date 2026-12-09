@@ -34,7 +34,12 @@ public static class PrimitiveCollectionParity
             using var wide = new CollectionContext<TSelf>(connection);
             wide.Invoking(static context => context.Model)
                 .Should().Throw<InvalidOperationException>()
+#if NET11_0_OR_GREATER
+                // EF Core 11 refuses the array first, EF Core 10 the list: either is a collection the convention left alone.
+                .WithMessage($"*'{name}[]'*");
+#else
                 .WithMessage($"*'List<{name}>'*");
+#endif
             return;
         }
 
