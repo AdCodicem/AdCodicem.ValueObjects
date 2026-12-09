@@ -47,6 +47,14 @@ public sealed class ValueObjectQueryTests : IDisposable
         => $"CAST({expression} AS {storeType})";
 #endif
 
+    /// <summary>The same cast as Npgsql writes it, which EF Core 11 leaves out too.</summary>
+    private static string PostgreSqlCast(string expression, string storeType)
+#if NET11_0_OR_GREATER
+        => expression;
+#else
+        => $"{expression}::{storeType}";
+#endif
+
     public ValueObjectQueryTests() => _connection.Open();
 
     public void Dispose() => _connection.Dispose();
@@ -230,11 +238,11 @@ public sealed class ValueObjectQueryTests : IDisposable
         await using var postgreSql = new PostgreSqlOrderContext();
         postgreSql.Orders.Where(order => order.Ibans.Any(iban => iban.Value.StartsWith(prefix))).ToQueryString()
             .Should().Contain("""FROM unnest(o."Ibans") AS i(value)""")
-            .And.Contain("""WHERE i.value::character varying(34) LIKE @prefix_startswith""");
+            .And.Contain($"WHERE {PostgreSqlCast("i.value", "character varying(34)")} LIKE @prefix_startswith");
         postgreSql.Orders.Where(order => order.OptionalIbans.Any(iban => iban!.Value.Value.StartsWith(prefix))).ToQueryString()
             .Should().Contain("""FROM unnest(o."OptionalIbans") AS o0(value)""");
         postgreSql.Orders.Where(order => order.Quantities.Any(quantity => quantity.Value > least)).ToQueryString()
-            .Should().Contain("""WHERE q.value::smallint > @least""");
+            .Should().Contain($"WHERE {PostgreSqlCast("q.value", "smallint")} > @least");
 #pragma warning restore CA1310
     }
 
