@@ -3,7 +3,8 @@
 User-facing behaviour: `website/docs/how-to/graphql.md`. Tests: `GraphQL/` of
 `tests/AdCodicem.ValueObjects.UnitTests.GraphQL` (`GraphQLHarness`, executors built in process). AOT-compatible itself,
 but out of `tests/NativeAot`: HotChocolate's own publish warns (IL2104, IL3053, IL3000, IL3002) and its binary starts
-only with HotChocolate.Types and the application rooted.
+only with HotChocolate.Types rooted (ChilliCream/graphql-platform#10566), and the application too when its types are
+built by reflection.
 
 ## Schema building
 

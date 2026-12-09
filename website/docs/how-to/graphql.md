@@ -234,7 +234,8 @@ without help, so CI publishes no HotChocolate application:
 
 - Its publish warns (`IL2104` for HotChocolate.Types and GreenDonut, `IL3053`, `IL3000`, `IL3002`).
 - Its binary aborts at start, `A suitable constructor for type 'HotChocolate.Fetching.DataLoaderRootFieldTypeInterceptor'
-  could not be located.`, unless HotChocolate.Types and the application's assembly are rooted:
+  could not be located.`, unless HotChocolate.Types and the application's assembly are rooted
+  (ChilliCream/graphql-platform#10566):
 
   ```xml
   <ItemGroup>
