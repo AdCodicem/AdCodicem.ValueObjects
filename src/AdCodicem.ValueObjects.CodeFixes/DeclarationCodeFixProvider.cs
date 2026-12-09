@@ -19,7 +19,7 @@ namespace AdCodicem.ValueObjects.CodeFixes;
 /// where C# requires it; <c>readonly</c> goes before <c>ref</c> and <c>partial</c>.
 /// </para>
 /// <para>
-/// <c>VO0002</c> is fixed on a struct alone: it loses <c>ref</c> and gains <c>readonly</c>. A class or a record struct is
+/// <c>VO0002</c> is fixed on a struct alone: <c>ref</c> gives way to <c>readonly</c>. A class or a record struct is
 /// another design, which the author rewrites: no fix is offered for it.
 /// </para>
 /// </remarks>
@@ -42,16 +42,10 @@ public sealed class DeclarationCodeFixProvider : CodeFixProvider
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
         var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root is null)
-        {
-            return;
-        }
-
         foreach (var diagnostic in context.Diagnostics)
         {
-            var declaration = root.FindToken(diagnostic.Location.SourceSpan.Start).Parent?
-                .FirstAncestorOrSelf<TypeDeclarationSyntax>();
-            if (declaration is null)
+            if (root?.FindToken(diagnostic.Location.SourceSpan.Start).Parent?.FirstAncestorOrSelf<TypeDeclarationSyntax>()
+                is not { } declaration)
             {
                 continue;
             }
@@ -102,28 +96,31 @@ public sealed class DeclarationCodeFixProvider : CodeFixProvider
                 equivalenceKey: nameof(DeclarationCodeFixProvider) + diagnostic.Id),
             diagnostic);
 
+    /// <summary>Adds <c>partial</c> last among the modifiers, where C# requires it.</summary>
     private static TypeDeclarationSyntax AddPartial(TypeDeclarationSyntax declaration)
-        => declaration.Modifiers.Any(SyntaxKind.PartialKeyword)
-            ? declaration
-            : Insert(declaration, SyntaxKind.PartialKeyword, declaration.Modifiers.Count);
+        => Insert(declaration, SyntaxKind.PartialKeyword, declaration.Modifiers.Count);
 
+    /// <summary>
+    /// Makes a struct <c>readonly</c>: <c>ref</c>, which sits just before <c>partial</c> or <c>struct</c>, becomes
+    /// <c>readonly</c>, or goes where <c>readonly</c> is already written; otherwise <c>readonly</c> goes before
+    /// <c>partial</c>, or last.
+    /// </summary>
     private static TypeDeclarationSyntax MakeReadOnly(StructDeclarationSyntax structure)
     {
-        TypeDeclarationSyntax declaration = structure;
-
-        var refIndex = declaration.Modifiers.IndexOf(SyntaxKind.RefKeyword);
-        if (refIndex >= 0)
+        var modifiers = structure.Modifiers;
+        var refIndex = modifiers.IndexOf(SyntaxKind.RefKeyword);
+        if (refIndex < 0)
         {
-            declaration = Remove(declaration, refIndex);
+            var partialIndex = modifiers.IndexOf(SyntaxKind.PartialKeyword);
+
+            return Insert(structure, SyntaxKind.ReadOnlyKeyword, partialIndex < 0 ? modifiers.Count : partialIndex);
         }
 
-        if (!declaration.Modifiers.Any(SyntaxKind.ReadOnlyKeyword))
-        {
-            var partialIndex = declaration.Modifiers.IndexOf(SyntaxKind.PartialKeyword);
-            declaration = Insert(declaration, SyntaxKind.ReadOnlyKeyword, partialIndex >= 0 ? partialIndex : declaration.Modifiers.Count);
-        }
+        var written = modifiers[refIndex];
 
-        return declaration;
+        return structure.WithModifiers(modifiers.Any(SyntaxKind.ReadOnlyKeyword)
+            ? modifiers.RemoveAt(refIndex)
+            : modifiers.Replace(written, SyntaxFactory.Token(written.LeadingTrivia, SyntaxKind.ReadOnlyKeyword, written.TrailingTrivia)));
     }
 
     /// <summary>Inserts a modifier at an index, the trivia before the token it displaces kept before it.</summary>
@@ -142,24 +139,5 @@ public sealed class DeclarationCodeFixProvider : CodeFixProvider
         var appended = SyntaxFactory.Token(keyword.LeadingTrivia, kind, SyntaxFactory.TriviaList(SyntaxFactory.Space));
 
         return declaration.WithModifiers(modifiers.Add(appended)).WithKeyword(keyword.WithLeadingTrivia());
-    }
-
-    /// <summary>Removes a modifier, the trivia before it handed to the token that follows it.</summary>
-    private static TypeDeclarationSyntax Remove(TypeDeclarationSyntax declaration, int index)
-    {
-        var modifiers = declaration.Modifiers;
-        var removed = modifiers[index];
-        if (index + 1 < modifiers.Count)
-        {
-            var next = modifiers[index + 1];
-
-            return declaration.WithModifiers(modifiers
-                .Replace(next, next.WithLeadingTrivia(removed.LeadingTrivia))
-                .RemoveAt(index));
-        }
-
-        return declaration
-            .WithModifiers(modifiers.RemoveAt(index))
-            .WithKeyword(declaration.Keyword.WithLeadingTrivia(removed.LeadingTrivia));
     }
 }

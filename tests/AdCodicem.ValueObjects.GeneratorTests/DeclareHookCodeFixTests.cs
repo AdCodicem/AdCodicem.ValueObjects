@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AdCodicem.ValueObjects.CodeFixes;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.Text;
 
 namespace AdCodicem.ValueObjects.GeneratorTests;
 
@@ -127,6 +128,46 @@ public sealed class DeclareHookCodeFixTests
             """);
 
         titles.Should().ContainSingle().Which.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A diagnostic located where no member of a type declares a hook gets nothing: outside any type, on the type
+    /// itself, on a field, which implements no interface member, or on a member whose shape no hook has.
+    /// </summary>
+    [Theory]
+    [InlineData("using System;")]
+    [InlineData("Code")]
+    [InlineData("Field")]
+    [InlineData("ValidateValue")]
+    [InlineData("NormalizeValue")]
+    [InlineData("Pattern")]
+    public async Task Nothing_is_offered_where_no_member_declares_a_hook(string located)
+    {
+        var titles = await GeneratorHarness.OfferedFixTitlesAsync(
+            new DeclareHookCodeFixProvider(),
+            """
+            using System;
+            using AdCodicem.ValueObjects;
+            using AdCodicem.ValueObjects.Annotations;
+
+            namespace Test;
+
+            [ValueObject<string>]
+            public readonly partial struct Code
+            {
+                public static int Field = 1;
+
+                public static ValidationResult ValidateValue() => ValidationResult.Success;
+
+                public static string NormalizeValue => "";
+
+                public static string Pattern() => "";
+            }
+            """,
+            ValueObjectHookAnalyzer.UndeclaredHook,
+            text => new TextSpan(text.LastIndexOf(located, StringComparison.Ordinal), located.Length));
+
+        titles.Should().BeEmpty();
     }
 
     [Fact]

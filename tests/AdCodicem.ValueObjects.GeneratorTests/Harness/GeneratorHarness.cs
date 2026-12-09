@@ -339,8 +339,12 @@ public static class GeneratorHarness
     /// </summary>
     /// <typeparam name="TCodeFix">Code fix to apply.</typeparam>
     /// <param name="source">Source to compile. A namespace and usings are added if absent.</param>
+    /// <param name="only">
+    /// The identifier of the one diagnostic to fix, as a developer fixing it before the others would; every diagnostic the
+    /// fix answers when omitted.
+    /// </param>
     /// <returns>The fixed source.</returns>
-    public static async Task<string> FixGeneratorDiagnosticsAsync<TCodeFix>(string source)
+    public static async Task<string> FixGeneratorDiagnosticsAsync<TCodeFix>(string source, string? only = null)
         where TCodeFix : CodeFixProvider, new()
     {
         var fix = new TCodeFix();
@@ -354,7 +358,7 @@ public static class GeneratorHarness
 
             CodeAction? action = null;
             foreach (var diagnostic in (await GeneratorDiagnosticsAsync(document))
-                         .Where(candidate => fix.FixableDiagnosticIds.Contains(candidate.Id))
+                         .Where(candidate => fix.FixableDiagnosticIds.Contains(candidate.Id) && (only is null || candidate.Id == only))
                          .OrderBy(candidate => candidate.Location.SourceSpan.Start))
             {
                 action = (await OfferedFixesAsync(fix, document, diagnostic)).SingleOrDefault();

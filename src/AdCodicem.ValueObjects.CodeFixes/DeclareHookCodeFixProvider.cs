@@ -41,20 +41,11 @@ public sealed class DeclareHookCodeFixProvider : CodeFixProvider
     /// <inheritdoc />
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
-        var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
         var semanticModel = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root is null || semanticModel is null)
-        {
-            return;
-        }
-
         foreach (var diagnostic in context.Diagnostics)
         {
-            var member = root.FindToken(diagnostic.Location.SourceSpan.Start).Parent?
-                .FirstAncestorOrSelf<MemberDeclarationSyntax>();
-            var declaration = member?.FirstAncestorOrSelf<TypeDeclarationSyntax>();
-            if (member is null
-                || declaration is null
+            if (semanticModel?.SyntaxTree.GetRoot(context.CancellationToken).FindToken(diagnostic.Location.SourceSpan.Start).Parent?
+                    .FirstAncestorOrSelf<MemberDeclarationSyntax>() is not { Parent: TypeDeclarationSyntax declaration } member
                 || semanticModel.GetDeclaredSymbol(member, context.CancellationToken) is not { } symbol
                 || Hook(symbol, semanticModel.Compilation) is not { } hook)
             {
@@ -73,39 +64,30 @@ public sealed class DeclareHookCodeFixProvider : CodeFixProvider
     /// <summary>The hook interface the member implements once declared, or <see langword="null"/> for none.</summary>
     private static INamedTypeSymbol? Hook(ISymbol member, Compilation compilation)
     {
-        var self = member.ContainingType;
-        switch (member)
+        var value = member is IMethodSymbol { Parameters: [var first, ..] } ? first.Type : null;
+        var type = (member as IPropertySymbol)?.Type;
+
+        return (member.Name, value, type) switch
         {
-            case IMethodSymbol { Name: "NormalizeValue", Parameters.Length: > 0 } method:
-                var normalized = method.Parameters[0].Type;
-                return IsSpanOfChar(normalized)
-                    ? compilation.GetTypeByMetadataName(HookNamespace + "IValueObjectSpanNormalizer")
-                    : Construct(compilation, "IValueObjectNormalizer`1", normalized);
-            case IMethodSymbol { Name: "ValidateValue", Parameters.Length: > 0 } method:
-                return Construct(compilation, "IValueObjectValidator`1", method.Parameters[0].Type);
-            case IMethodSymbol { Name: "TryFormatValue", Parameters.Length: > 0 } method:
-                return Construct(compilation, "IValueObjectFormatter`1", method.Parameters[0].Type);
-            case IMethodSymbol { Name: "FormatValue", Parameters.Length: > 0 } method:
-                return Construct(compilation, "IValueObjectStringFormatter`1", method.Parameters[0].Type);
-            case IPropertySymbol { Name: "Pattern" }:
-                return compilation.GetTypeByMetadataName(HookNamespace + "IValueObjectPatternValidator");
-            case IPropertySymbol { Name: "Minimum" } property:
-                return Construct(compilation, "IValueObjectMinimum`1", property.Type);
-            case IPropertySymbol { Name: "Maximum" } property:
-                return Construct(compilation, "IValueObjectMaximum`1", property.Type);
-            case IPropertySymbol { Name: "Example" } when self is not null:
-                return Construct(compilation, "IValueObjectExample`1", self);
-            default:
-                return null;
-        }
+            ("NormalizeValue", { } text, _) when text.ToDisplayString() == "System.ReadOnlySpan<char>"
+                => Find(compilation, "IValueObjectSpanNormalizer"),
+            ("NormalizeValue", { }, _) => Construct(compilation, "IValueObjectNormalizer`1", value),
+            ("ValidateValue", { }, _) => Construct(compilation, "IValueObjectValidator`1", value),
+            ("TryFormatValue", { }, _) => Construct(compilation, "IValueObjectFormatter`1", value),
+            ("FormatValue", { }, _) => Construct(compilation, "IValueObjectStringFormatter`1", value),
+            ("Pattern", _, { }) => Find(compilation, "IValueObjectPatternValidator"),
+            ("Minimum", _, { }) => Construct(compilation, "IValueObjectMinimum`1", type),
+            ("Maximum", _, { }) => Construct(compilation, "IValueObjectMaximum`1", type),
+            ("Example", _, { }) => Construct(compilation, "IValueObjectExample`1", member.ContainingType),
+            _ => null,
+        };
     }
 
-    private static INamedTypeSymbol? Construct(Compilation compilation, string metadataName, ITypeSymbol argument)
-        => compilation.GetTypeByMetadataName(HookNamespace + metadataName)?.Construct(argument);
+    private static INamedTypeSymbol? Find(Compilation compilation, string metadataName)
+        => compilation.GetTypeByMetadataName(HookNamespace + metadataName);
 
-    private static bool IsSpanOfChar(ITypeSymbol type)
-        => type is INamedTypeSymbol { Name: "ReadOnlySpan", TypeArguments: [{ SpecialType: SpecialType.System_Char }] } span
-           && span.ContainingNamespace.ToDisplayString() == "System";
+    private static INamedTypeSymbol? Construct(Compilation compilation, string metadataName, ITypeSymbol? argument)
+        => Find(compilation, metadataName)?.Construct(argument!);
 
     private static async Task<Document> DeclareAsync(
         Document document,

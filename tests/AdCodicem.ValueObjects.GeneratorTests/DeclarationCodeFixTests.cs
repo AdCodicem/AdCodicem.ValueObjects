@@ -1,5 +1,6 @@
 using AdCodicem.ValueObjects.CodeFixes;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.Text;
 
 namespace AdCodicem.ValueObjects.GeneratorTests;
 
@@ -27,6 +28,63 @@ public sealed class DeclarationCodeFixTests
 
         Lines(fixedSource).Should().Contain(fixedDeclaration);
         ShouldCompile(fixedSource);
+    }
+
+    /// <summary>
+    /// A developer may fix <c>VO0002</c> before <c>VO0001</c>: <c>readonly</c> then goes last, or takes the place of
+    /// <c>ref</c>, on a struct not yet partial.
+    /// </summary>
+    [Theory]
+    [InlineData("public struct Code;", "public readonly struct Code;")]
+    [InlineData("struct Code;", "readonly struct Code;")]
+    [InlineData("public ref struct Code;", "public readonly struct Code;")]
+    [InlineData("public readonly ref struct Code;", "public readonly struct Code;")]
+    public async Task The_readonly_fix_alone_declares_a_readonly_struct(string declaration, string fixedDeclaration)
+    {
+        var fixedSource = await GeneratorHarness.FixGeneratorDiagnosticsAsync<DeclarationCodeFixProvider>($"""
+            [ValueObject<string>]
+            {declaration}
+            """, "VO0002");
+
+        Lines(fixedSource).Should().Contain(fixedDeclaration);
+    }
+
+    /// <summary>
+    /// A diagnostic whose declaration already reads as the fix would write it, or that is located outside any type, gets
+    /// nothing: the fix never writes a modifier twice.
+    /// </summary>
+    [Theory]
+    [InlineData("VO0001", "public readonly partial struct Code;", "Code;")]
+    [InlineData("VO0002", "public readonly partial struct Code;", "Code;")]
+    [InlineData("VO0009", "public readonly partial struct Code;", "Code;")]
+    [InlineData("VO0001", "public readonly partial struct Code;", "Test;")]
+    public async Task Nothing_is_offered_where_there_is_nothing_to_declare(string id, string declaration, string located)
+    {
+        // The generator's own descriptor, read off a declaration it reports.
+        var descriptor = GeneratorHarness.Run("""
+            public class Outer
+            {
+                [ValueObject<string>]
+                public struct Code;
+            }
+
+            public class Other
+            {
+                [ValueObject<string>]
+                public readonly struct Kept;
+            }
+            """).Diagnostics.First(diagnostic => diagnostic.Id == id).Descriptor;
+
+        var titles = await GeneratorHarness.OfferedFixTitlesAsync(
+            new DeclarationCodeFixProvider(),
+            $"""
+            [ValueObject<string>]
+            {declaration}
+            """,
+            descriptor,
+            text => new TextSpan(text.IndexOf(located, StringComparison.Ordinal), located.Length - 1));
+
+        titles.Should().BeEmpty();
     }
 
     [Fact]
