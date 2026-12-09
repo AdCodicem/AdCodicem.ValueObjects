@@ -510,7 +510,13 @@ public sealed partial class EntityFrameworkCoreCheckConstraintTests : IDisposabl
         truncated.Should().AllSatisfy(static name =>
         {
             System.Text.Encoding.UTF8.GetByteCount(name).Should().Be(63);
+#if NET11_0_OR_GREATER
+            // On Npgsql, EF Core 11 prefixes one of the two over-long column names with the entity type's name, where
+            // EF Core 10 keeps both: the constraint keeps the start of its column's name, whichever it is.
+            name.Should().MatchRegex($"^CK_{LongTable}_(LongNamed_)?AQuantityWhose");
+#else
             name.Should().StartWith($"CK_{LongTable}_AQuantityWhose");
+#endif
             name.Should().MatchRegex("_(Minimum|Maximum)_[0-9A-F]{8}$");
         });
         truncated.Select(static name => name[^8..]).Distinct().Should().HaveCount(2, "the rules of a column share the hash of its table and its column");
