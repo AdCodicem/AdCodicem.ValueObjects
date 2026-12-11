@@ -163,7 +163,7 @@ Native AOT and the compiled model: `tests/NativeAot/CLAUDE.md`. The .NET 11 comp
   publishes as its underlying value (`ValueObjectSchema.Example` is `object?`). `VO0038`: an example hook over another
   type (ADR 0011).
 - The `Pattern`, `Minimum`, `Maximum` and `Example` options are `[Obsolete(error: true)]` (`VO0021`, `VO0028`, `VO0035`)
-  and read by nothing; any minor may remove them.
+  and read by nothing; from 1.0.0 on, only a major may remove them.
 
 ## Invariants
 
