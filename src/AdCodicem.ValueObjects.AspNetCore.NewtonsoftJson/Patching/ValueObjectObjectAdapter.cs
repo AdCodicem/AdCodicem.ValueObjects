@@ -20,7 +20,7 @@ namespace AdCodicem.ValueObjects.AspNetCore.NewtonsoftJson.Patching;
 /// </para>
 /// <para>
 /// An operation that names no <c>path</c>, or a <c>copy</c> or a <c>move</c> that names no <c>from</c>, is reported,
-/// where JSON Patch throws an <see cref="ArgumentNullException"/>. Every error is reported under the location it
+/// where JSON Patch throws an <see cref="ArgumentNullException"/>. An error is reported under the location it
 /// concerns, JSON Patch's own through <see cref="Log"/>.
 /// </para>
 /// </remarks>

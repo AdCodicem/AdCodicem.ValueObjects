@@ -54,11 +54,10 @@ namespace AdCodicem.ValueObjects.AspNetCore.NewtonsoftJson;
 /// so is <c>-</c>, the end of a list, where it holds no element to read, remove, replace or test.
 /// </para>
 /// <para>
-/// Every operation is applied in turn, after one that failed too, so that every error is reported, where MVC's
-/// <c>ApplyTo</c> stops at the first since ASP.NET Core 10.0.16: on
-/// <see langword="false"/> the object is partly patched, and is not to be saved. JSON Patch stops at an operation it
-/// cannot read, an unknown <c>op</c> or a path with a bad escape, which is reported. Nothing is thrown for what the client
-/// sent; the messages are English, as those of a body Newtonsoft.Json reads.
+/// The first operation that fails stops the document, as RFC 6902 asks and as JSON Patch's own <c>ApplyTo</c> does
+/// from ASP.NET Core 10.0.16, so one error is reported: on <see langword="false"/> the operations before it are applied,
+/// and the object is not to be saved. Nothing is thrown for what the client sent; the messages are English, as those of
+/// a body Newtonsoft.Json reads.
 /// </para>
 /// </remarks>
 public static class ValueObjectJsonPatchExtensions

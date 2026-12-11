@@ -68,9 +68,8 @@ public sealed class NewtonsoftJsonPatchTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A refused document is answered with every error under the path of its operation, as the client sent it, and the
-    /// code of each rule a value broke, the source of a <c>move</c> refused there keyed by its <c>from</c>: a key refused
-    /// twice keeps both messages and its first code, and a <c>test</c> that fails has its message and no code.
+    /// A refused document stops at its first error, which is answered under the path of its operation, as the client sent
+    /// it, with the code of the rule its value broke; the operations after it are not applied, so report nothing.
     /// </summary>
     /// <param name="action">
     /// The action, which answers with the codes passed as extensions or with the response of the invalid model state
@@ -79,33 +78,74 @@ public sealed class NewtonsoftJsonPatchTests : IAsyncLifetime
     [Theory]
     [InlineData("try")]
     [InlineData("try-automatic")]
-    public async Task A_refused_document_is_answered_under_the_paths_of_its_operations_with_their_codes(string action)
+    public async Task A_refused_document_is_answered_with_its_first_error_and_its_code(string action)
     {
         var problem = await PatchProblemAsync(_client, action, Refused);
 
-        problem.Codes.Should().Equal(new Dictionary<string, string>
-        {
-            ["/lines"] = ValueObjectErrorCodes.OutOfRange,
-            ["/iban"] = ValueObjectErrorCodes.TooShort,
-            ["/ibans/-"] = ValueObjectErrorCodes.TooShort,
-            ["/perCountry/XX"] = ValueObjectErrorCodes.NotAKnownValue,
-            ["/birth"] = ValueObjectErrorCodes.Required,
-            ["/lines2"] = ValueObjectErrorCodes.NotParsable,
-        });
+        problem.Codes.Should().Equal(new Dictionary<string, string> { ["/lines"] = ValueObjectErrorCodes.OutOfRange });
         problem.Errors.Should().BeEquivalentTo(new Dictionary<string, string[]>
         {
             ["/lines"] = ["The value is not a valid Quantity: The value must be less than or equal to 1000."],
-            ["/iban"] =
-            [
-                "The value is not a valid Iban: The value must be at least 15 characters long.",
-                "The value cannot be removed: a valid Iban is required.",
-            ],
-            ["/ibans/-"] = ["The value is not a valid Iban: The value must be at least 15 characters long."],
-            ["/perCountry/XX"] = ["The key is not a valid CountryCode: The value is not one of the accepted values."],
-            ["/country"] = ["The current value at path 'country' is not equal to the test value."],
-            ["/birth"] = ["The value cannot be removed: a valid BirthDate is required."],
-            ["/lines2"] = ["The value could not be read as Quantity."],
         });
+    }
+
+    /// <summary>
+    /// Each kind of refused operation is keyed by its <c>path</c>, the source of a <c>move</c> or a <c>copy</c> refused
+    /// there by its <c>from</c>, with the code of the rule a value broke, and a <c>test</c> that fails has its message and
+    /// no code.
+    /// </summary>
+    /// <param name="operation">The one operation of the document.</param>
+    /// <param name="key">The key of its error.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="code">The code, or <see langword="null"/>.</param>
+    [Theory]
+    [InlineData("""{"op":"replace","path":"/iban","value":"XX"}""", "/iban", "The value is not a valid Iban: The value must be at least 15 characters long.", ValueObjectErrorCodes.TooShort)]
+    [InlineData("""{"op":"add","path":"/ibans/-","value":"XX"}""", "/ibans/-", "The value is not a valid Iban: The value must be at least 15 characters long.", ValueObjectErrorCodes.TooShort)]
+    [InlineData("""{"op":"add","path":"/perCountry/XX","value":3}""", "/perCountry/XX", "The key is not a valid CountryCode: The value is not one of the accepted values.", ValueObjectErrorCodes.NotAKnownValue)]
+    [InlineData("""{"op":"test","path":"/country","value":"BE"}""", "/country", "The current value at path 'country' is not equal to the test value.", null)]
+    [InlineData("""{"op":"remove","path":"/birth"}""", "/birth", "The value cannot be removed: a valid BirthDate is required.", ValueObjectErrorCodes.Required)]
+    [InlineData("""{"op":"move","from":"/iban","path":"/backup"}""", "/iban", "The value cannot be removed: a valid Iban is required.", ValueObjectErrorCodes.Required)]
+    [InlineData("""{"op":"copy","from":"/at","path":"/lines2"}""", "/lines2", "The value could not be read as Quantity.", ValueObjectErrorCodes.NotParsable)]
+    public async Task Each_refused_operation_is_answered_under_its_key_with_its_code(string operation, string key, string message, string? code)
+    {
+        using var body = new StringContent($"[{operation}]", Encoding.UTF8, "application/json-patch+json");
+        using var response = await _client.PatchAsync("/newtonsoft/patches/try", body, TestContext.Current.CancellationToken);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        problem.GetProperty("errors").Deserialize<Dictionary<string, string[]>>().Should().BeEquivalentTo(
+            new Dictionary<string, string[]> { [key] = [message] });
+        problem.GetProperty(ValueObjectProblemDetails.ExtensionName).Deserialize<Dictionary<string, string>>().Should().BeEquivalentTo(
+            code is null ? [] : new Dictionary<string, string> { [key] = code });
+    }
+
+    /// <summary>
+    /// A key the model state already holds keeps every message and its first code, when a second document is applied to
+    /// the same request, and an error past the errors the model state allows records no code, so that every code has
+    /// its message.
+    /// </summary>
+    [Fact]
+    public void A_key_refused_again_keeps_its_first_code_and_an_error_past_the_limit_records_none()
+    {
+        var modelState = new ModelStateDictionary();
+        var httpContext = new DefaultHttpContext();
+
+        Document("""[{"op":"replace","path":"/iban","value":"XX"}]""").TryApplyTo(PatchedAccount.Fresh(), modelState, httpContext).Should().BeFalse();
+        Document("""[{"op":"remove","path":"/iban"}]""").TryApplyTo(PatchedAccount.Fresh(), modelState, httpContext).Should().BeFalse();
+
+        modelState["/iban"]!.Errors.Select(error => error.ErrorMessage).Should().Equal(
+            "The value is not a valid Iban: The value must be at least 15 characters long.",
+            "The value cannot be removed: a valid Iban is required.");
+        ValueObjectProblemDetails.GetErrorCodes(httpContext).Should().Equal(new Dictionary<string, string> { ["/iban"] = ValueObjectErrorCodes.TooShort });
+
+        var full = new ModelStateDictionary { MaxAllowedErrors = 1 };
+        var fullContext = new DefaultHttpContext();
+        full.AddModelError("earlier", "An error recorded before the document.");
+
+        Document("""[{"op":"replace","path":"/lines","value":1001}]""").TryApplyTo(PatchedAccount.Fresh(), full, fullContext).Should().BeFalse();
+
+        full.HasReachedMaxErrors.Should().BeTrue();
+        ValueObjectProblemDetails.GetErrorCodes(fullContext).Should().BeEmpty();
     }
 
     /// <summary>
@@ -195,28 +235,6 @@ public sealed class NewtonsoftJsonPatchTests : IAsyncLifetime
         });
         removed.StatusCode.Should().Be(HttpStatusCode.OK);
         (await removed.Content.ReadFromJsonAsync<Dictionary<string, string?>>(TestContext.Current.CancellationToken))!["birth"].Should().BeNull();
-    }
-
-    /// <summary>
-    /// An application allowing fewer errors than a document refuses values gets one code per error it keeps, and none
-    /// beyond, so that every code has its message.
-    /// </summary>
-    [Fact]
-    public async Task A_document_refusing_more_values_than_errors_are_allowed_gets_a_code_per_error_kept()
-    {
-        await using var application = await StartAsync(static options => options.MaxModelValidationErrors = 3);
-        using var client = application.GetTestClient();
-
-        var problem = await PatchProblemAsync(
-            client,
-            "try",
-            """
-            [{"op":"replace","path":"/lines","value":1001},{"op":"replace","path":"/iban","value":"XX"},
-             {"op":"replace","path":"/lines2","value":1001},{"op":"replace","path":"/code","value":"1"}]
-            """);
-
-        problem.Codes.Keys.Should().Equal("/lines", "/iban");
-        problem.Errors.Keys.Should().Contain(problem.Codes.Keys);
     }
 
     /// <summary>
@@ -439,7 +457,7 @@ public sealed class NewtonsoftJsonPatchTests : IAsyncLifetime
         Apply("""[{"op":"test","path":"/code","value":"abc"}]""").ShouldApply();
         Apply("""[{"op":"test","path":"/lines","value":4},{"op":"replace","path":"/lines","value":9}]""").ShouldRefuse(
             "The current value at path 'lines' is not equal to the test value.",
-            null).Lines.Should().Be(Quantity.Create(9), "every operation runs");
+            null).Lines.Should().Be(Quantity.Create(3), "the document stops at the failed test");
     }
 
     /// <summary>
@@ -640,8 +658,7 @@ public sealed class NewtonsoftJsonPatchTests : IAsyncLifetime
         Apply("""[{"op":"copy","from":"/lines","path":"/b~2"}]""").ShouldRefuseAt("/b~2", "The provided string '/b~2' is an invalid path.", null);
         Apply("""[{"op":"frob"}]""").ShouldRefuseAt(string.Empty, "Invalid JsonPatch operation 'frob'.", null);
         Apply("""[{"op":"replace","path":"/lines","value":1001},{"op":"frob","path":"/lines2"}]""").Errors.Should().Equal(
-            ("The value is not a valid Quantity: The value must be less than or equal to 1000.", ValueObjectErrorCodes.OutOfRange),
-            ("Invalid JsonPatch operation 'frob'.", null));
+            ("The value is not a valid Quantity: The value must be less than or equal to 1000.", ValueObjectErrorCodes.OutOfRange));
     }
 
     /// <summary>
@@ -663,7 +680,8 @@ public sealed class NewtonsoftJsonPatchTests : IAsyncLifetime
 
     /// <summary>
     /// A document built in code holds the value objects themselves, kept as they are, but for a default instance its type
-    /// refuses, refused as a writer refuses it; every other operation is applied.
+    /// refuses, refused as a writer refuses it, which stops the document: the operations before it are applied, those
+    /// after it are not.
     /// </summary>
     [Fact]
     public void A_document_built_in_code_keeps_its_instances_but_a_refused_default()
@@ -683,7 +701,7 @@ public sealed class NewtonsoftJsonPatchTests : IAsyncLifetime
         errors.Should().Equal(("The value is not a valid Iban: The value must not be empty.", ValueObjectErrorCodes.Required));
         account.Lines.Should().Be(Quantity.Create(9));
         account.Iban.Should().Be(Iban.Create(FrenchIban));
-        account.Backup.Should().Be(Iban.Create(GermanIban));
+        account.Backup.Should().BeNull();
     }
 
     /// <summary>An empty document applies, and each argument is required.</summary>
@@ -713,12 +731,11 @@ public sealed class NewtonsoftJsonPatchTests : IAsyncLifetime
     private static string Replace(string path, string value) => $$"""[{"op":"replace","path":"{{path}}","value":{{value}}}]""";
 
     /// <summary>Reads a document under the settings MVC reads it under, or others, and applies it to a fresh account through the handler.</summary>
-    private static Outcome Apply(string json, JsonSerializerSettings? settings = null)
-    {
-        var document = JsonConvert.DeserializeObject<JsonPatchDocument<PatchedAccount>>(json, settings ?? Settings)!;
+    private static Outcome Apply(string json, JsonSerializerSettings? settings = null) => Apply(Document(json, settings));
 
-        return Apply(document);
-    }
+    /// <summary>Reads a document under the settings MVC reads it under.</summary>
+    private static JsonPatchDocument<PatchedAccount> Document(string json, JsonSerializerSettings? settings = null)
+        => JsonConvert.DeserializeObject<JsonPatchDocument<PatchedAccount>>(json, settings ?? Settings)!;
 
     /// <summary>
     /// Reads a document under the settings MVC reads it under, with a contract resolver, which MVC hands the document as
@@ -748,12 +765,12 @@ public sealed class NewtonsoftJsonPatchTests : IAsyncLifetime
         return new Outcome(applied, account, errors, modelState, ValueObjectProblemDetails.GetErrorCodes(httpContext));
     }
 
-    private static async Task<WebApplication> StartAsync(Action<MvcOptions>? mvc = null)
+    private static async Task<WebApplication> StartAsync()
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
-        builder.Services.AddControllers(options => mvc?.Invoke(options))
+        builder.Services.AddControllers()
             .ConfigureApplicationPartManager(static manager =>
             {
                 manager.ApplicationParts.Clear();

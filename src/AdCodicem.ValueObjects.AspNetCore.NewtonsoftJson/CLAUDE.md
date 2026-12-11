@@ -25,9 +25,9 @@ runs MVC and JSON Patch 11.
   `ValueObjectContractResolver`), a dictionary key through the descriptor's `TryParse`, and does `copy` and `move`
   itself (`ValueObjectObjectAdapter`): JSON Patch's `move` adds at its target after a removal it refused. Reported as
   dotnet/aspnetcore#69902 (the resolver), #69903 (the settings and the swallowed message) and #69904 (`move`).
-- `ApplyTo(target, adapter, logErrorAction)`, which `TryApplyTo` calls, goes on after a failed operation and stops at a
-  `JsonPatchException` (an unknown `op`, a bad escape); `ApplyTo(target, logErrorAction)`, MVC's, stops at the first error
-  since 10.0.16. The exception is reported under the operation's `path`, except a `from` it cannot read, which
+- `TryApplyTo` loops over `document.Operations` itself and stops at the first error, as `ApplyTo(target, logErrorAction)`
+  does since 10.0.16 (RFC 6902): `ApplyTo(target, adapter, logErrorAction)`, the only overload taking an adapter, goes
+  on after a failed operation and stops only at a `JsonPatchException` (an unknown `op`, a bad escape). The exception is reported under the operation's `path`, except a `from` it cannot read, which
   `ValueObjectObjectAdapter` reports under the `from` before throwing again, its `Log` skipping JSON Patch's own report.
 - JSON Patch throws `ArgumentNullException` for a missing `path` or `from`, and `ArgumentOutOfRangeException` for `-`
   read, removed or replaced in an empty list, or tested in any (it reads index -1; dotnet/aspnetcore#25942, #68942):
