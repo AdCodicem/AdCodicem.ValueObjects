@@ -409,8 +409,8 @@ MVC reads a `JsonPatchDocument<T>` body through its JSON Patch formatter, and th
 it is applied. JSON Patch's own `ApplyTo` then converts each value by writing it to text and reading it back under
 settings of its own, which lose the digits of a `decimal`, an offset and text that looks like a date, and reports a
 refusal in its own words, which quote the value and name no rule. `TryApplyTo`, from the same package, applies the
-document through the value objects' rules instead, each error under the path of its operation, with the code of the rule
-a value broke:
+document through the value objects' rules instead, stopping at the first error, which it reports under the path of
+its operation, with the code of the rule a value broke:
 
 ```csharp skip
 [HttpPatch("{id}")]
@@ -435,16 +435,10 @@ public IActionResult Patch(AccountId id, [FromBody] JsonPatchDocument<Account> p
   "title": "One or more validation errors occurred.",
   "status": 400,
   "errors": {
-    "/quantity": ["The value is not a valid Quantity: The value must be less than or equal to 100."],
-    "/iban": ["The value is not a valid Iban: The value must be at least 15 characters long."],
-    "/perCountry/XX": ["The key is not a valid CountryCode: The value is not one of the accepted values."],
-    "/due": ["The value cannot be removed: a valid DueDate is required."]
+    "/quantity": ["The value is not a valid Quantity: The value must be less than or equal to 100."]
   },
   "errorCodes": {
-    "/quantity": "value_object.out_of_range",
-    "/iban": "value_object.too_short",
-    "/perCountry/XX": "value_object.not_a_known_value",
-    "/due": "value_object.required"
+    "/quantity": "value_object.out_of_range"
   }
 }
 ```
@@ -467,12 +461,11 @@ What each operation does to a value object:
 - Each error is keyed by the operation's `path`, as the client sent it, `/ibans/-` or `/perCountry/XX`, and a `copy` or
   a `move` refused at its source, a `from` JSON Patch cannot read included, by its `from`.
   `TryApplyTo(account, ModelState, HttpContext, "patch")` puts a prefix before it, with no separator since the path
-  starts with `/`: `patch/quantity`. An operation that names no `path` is keyed by the prefix alone. A key refused twice
-  keeps both messages and its first code, and an error past `MvcOptions.MaxModelValidationErrors` records no code, so
+  starts with `/`: `patch/quantity`. An operation that names no `path` is keyed by the prefix alone. A key the model
+  state already holds keeps both messages and its first code, and an error past `MvcOptions.MaxModelValidationErrors` records no code, so
   that every code has its message.
-- Every operation is applied in turn, after one that failed too, so that every error is reported, where MVC's
-  `ApplyTo` stops at the first since ASP.NET Core 10.0.16: on `false` the object is partly patched, so do not save it. JSON Patch stops at an operation it cannot read, an unknown `op` or a path with a
-  bad escape, which is reported. An operation that names no `path`, or a `copy` or a `move` that names no `from`, is an
+- The first operation that fails stops the document, as RFC 6902 asks and as MVC's `ApplyTo` does from ASP.NET Core
+  10.0.16: on `false` the operations before it are applied, so do not save the object. An operation that names no `path`, or a `copy` or a `move` that names no `from`, is an
   error, where JSON Patch throws an `ArgumentNullException`, which MVC answers with a 500; so is `-`, the end of a list,
   where it holds no element to read, remove, replace or test, where JSON Patch throws an `ArgumentOutOfRangeException`.
 - A member of another type, a value object inside an object value, `replace /address {"zip":"XX"}`, which JSON Patch
@@ -485,8 +478,8 @@ What each operation does to a value object:
   object sees them.
 - Nothing is thrown for what the client sent; a `null` argument throws an `ArgumentNullException`.
 
-MVC's own `patch.ApplyTo(account, ModelState)` is unchanged. It stops at the first error, since ASP.NET Core 10.0.16
-(RFC 6902 aborts a document on an error), and puts it under the object's type name, `"Account"`, in JSON Patch's words, "The value '500' is invalid for target location.", with no code. Its `remove`, and a
+MVC's own `patch.ApplyTo(account, ModelState)` is unchanged. It stops at the first error too, since ASP.NET Core
+10.0.16, and puts it under the object's type name, `"Account"`, in JSON Patch's words, "The value '500' is invalid for target location.", with no code. Its `remove`, and a
 `move` from a value object that cannot be `null`, write the default instance with no error
 ([default instances](../reference/default-instances.md)); its `copy` of a value object written by hand gives the
 default instance; a `DateTimeOffset` value object refuses any text, and a `decimal` loses the digits past a `double`'s.
