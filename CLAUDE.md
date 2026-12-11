@@ -84,10 +84,10 @@ Native AOT and the compiled model: `tests/NativeAot/CLAUDE.md`. The .NET 11 comp
   because the package metadata and the package README (the nuget.org page: `src/AdCodicem.ValueObjects/README.md`, or
   `src/PackageReadme.md` filled per package) ship inside every `.nupkg`. Scope such a commit that way, or it waits for
   the next `feat` or `fix`. The repository's `README.md` ships in no package and publishes no preview.
-- While the major is 0, a breaking change (`!`, or a `BREAKING CHANGE:` footer) releases a minor: a minor may break,
-  deprecate or remove public API, and a deprecation reads "any minor version may remove it before 1.0.0", never "the
-  next major version". At 1.0, replace the first `releaseRules` entry with `{ "breaking": true, "release": "major" }`,
-  never delete it, or `build(pack)!` and `docs(readme)!` fall back to a patch.
+- From 1.0.0 on, a breaking change (`!`, or a `BREAKING CHANGE:` footer) releases a major, through the first
+  `releaseRules` entry, `{ "breaking": true, "release": "major" }`: never delete it, or `build(pack)!` and
+  `docs(readme)!` fall back to a patch. A minor never breaks or removes public API; a
+  deprecated member stays until the next major. Before 1.0.0 that entry released a minor.
 - The thirty-two packages share one version, never aligned with .NET's or EF Core's; a framework's next major is
   supported in the same packages (ADR 0010, restored by ADR 0014, which withdraws ADR 0012's two release trains).
   Every pull request runs every job of `ci.yml` and `heavy.yml`'s native AOT and integration jobs (ADR 0016, which
