@@ -180,11 +180,11 @@ packages ran against MongoDB 8 until then.
 The packages follow semantic versioning from 1.0.0 on: only a major version breaks the public API or removes a
 member, a minor version adds to it, and a patch never breaks anything. A member deprecated rather than removed outright
 is reported by the compiler wherever it is used, with a diagnostic naming its replacement, and only a major version
-removes it; one that is read by nothing any more stays a compile error that says what replaces it (`VO0021`,
-`VO0028`, `VO0034`, `VO0035`) until then. The `0.<minor>.<patch>` versions before 1.0.0 let a minor version break,
-deprecate or remove part of the public API: read the
-[changelog](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/CHANGELOG.md) before moving from 0.x to
-1.0.0.
+removes it; one that is read by nothing any more stays a compile error that says what replaces it until then. The
+`0.<minor>.<patch>` versions before 1.0.0 let a minor version break, deprecate or remove part of the public API, and
+1.0.0 removes the options 0.x deprecated (`VO0021`, `VO0028`, `VO0034`, `VO0035`): move off them on the last 0.x,
+whose compile errors name each replacement, and read the
+[changelog](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/CHANGELOG.md) before moving to 1.0.0.
 
 ## Trying a preview
 
@@ -566,15 +566,12 @@ strings), `decimal`, `double`, `float`, `DateOnly`, `TimeOnly`, `DateTime`, `Dat
 | --- | --- |
 | `MinLength`, `MaxLength` | Validation, EF column size, OpenAPI schema. |
 | `Unicode = false` | Non-Unicode text, `varchar` on SQL Server, through the EF Core conventions and the Dapper handler's parameters. For ASCII text: `VO0047` warns where the rules let other characters through. |
-| `Pattern` | Removed: a compile error (`VO0021`), read by nothing. Implement `IValueObjectPatternValidator` instead. Any minor version may remove the property before 1.0.0. |
-| `Minimum`, `Maximum` | Removed: a compile error (`VO0028`), read by nothing. Implement `IValueObjectMinimum<T>` and `IValueObjectMaximum<T>` instead. Any minor version may remove the properties before 1.0.0. |
 | `Comparison` | Equality, ordering and hashing for string value objects. Ordinal by default. |
 | `ValueSet = Closed` + `[KnownValue]` members | Reference-data codes with a frozen lookup and a schema `enum`, whose values a generated client names after the known values (`x-enum-varnames`, `x-enumNames`, `x-ms-enum`), so renaming one renames its member there. Members of a closed set over a reference type are boxed once and shared, so the boxed paths allocate nothing. |
 | `Arithmetic` | Operators and generic math for numeric value objects. Every result is re-validated. |
 | `ImplicitConversionToValue`, `ExplicitConversionFromValue` | Conversions, opt-in per type. |
 | `AllowEmpty`, `AllowDefault` | Loosen the two defaults that exist to catch mistakes. |
 | `SchemaFormat`, `Description` | OpenAPI documentation. |
-| `Example` | Removed: a compile error (`VO0035`), read by nothing. Implement `IValueObjectExample<TSelf>` instead. Any minor version may remove the property before 1.0.0. |
 
 ### Known values
 
@@ -600,8 +597,7 @@ else (`VO0037`). The generator lists the known values in `KnownValues`, builds t
 and publishes them in the schema, each with the `Description` of its attribute or the `<summary>` of its member. A
 member it cannot read as a known value is `VO0036`. A known value or an example the type's own rules refuse is
 `VO0031` when it is a constant the generator can evaluate the rule on; the contract kit checks the rest.
-`[KnownValue("France", "FR")]` on the type, the form that took the value as text, is `VO0034`, and a code fix
-rewrites it into the member.
+`[KnownValue]` applies to a member only: the form that took a name and a value on the type was removed in 1.0.0.
 
 ### Hooks
 
@@ -656,7 +652,7 @@ when the type compiles, is also the OpenAPI `pattern`. That text carries no `Reg
 is not among the implicit usings.
 
 The hook replaces the `Pattern` option, which built its regular expression at run time, where native AOT
-interprets it. Setting the option is now a compile error (`VO0021`). To migrate, move the expression from
+interprets it, and was removed in 1.0.0. To migrate, move the expression from
 `Pattern = "X"` into
 `[GeneratedRegex("X", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)] public static partial Regex Pattern { get; }`:
 those are the options and the timeout the option used, so behaviour does not change.
@@ -680,12 +676,12 @@ extensions for a type JSON writes as a string. A bound is a constant, written as
 check reads it each time and the schema once, as the assembly loads, so a bound relative to the clock is a rule for
 `ValidateValue`. Over a `string`, a `Guid`, a `bool`, an
 `[EntityId]` or another type than the underlying one, the hooks are `VO0030`. They replace the `Minimum` and
-`Maximum` options, which held the bounds as text and are now a compile error (`VO0028`).
+`Maximum` options, which held the bounds as text and were removed in 1.0.0.
 
 `IValueObjectExample<TSelf>` declares the example the OpenAPI schema publishes, as an instance of the type, which
 its rules have accepted: `public static Percentage Example => Create(42);`. Without it, a value object publishes no
 example, and an `[EntityId]` one of the right shape. It replaces the `Example` option, which held the example as
-text and is now a compile error (`VO0035`).
+text and was removed in 1.0.0.
 
 The rules are public because a static interface member cannot be anything else. `Normalize` remains the member
 callers use: it guards against a null underlying value and then defers to `NormalizeValue`.
@@ -770,7 +766,8 @@ an internal surrogate key alongside it.
 ### Diagnostics
 
 `VO0004`, `VO0006`, `VO0013`, `VO0014`, `VO0022` and `VO0029` reported options written as text, which no longer
-compile, and are retired. `VO0048` was retired with the Marten package
+compile, and are retired; `VO0021`, `VO0028`, `VO0034` and `VO0035` were the compile errors of those options, removed
+in 1.0.0. `VO0048` was retired with the Marten package
 ([ADR 0015](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/docs/adr/0015-retire-six-satellites.md)).
 There is no `VO0012`.
 
@@ -791,19 +788,15 @@ There is no `VO0012`.
 | `VO0018` | Error | Both `[EntityId]` and `[ValueObject<T>]` on one type. |
 | `VO0019` | Error | The generated code cannot reopen, reach or name the type: it, or a type around it, is `file`-local; it is `private` or `protected`, or nested in such a type, inside a generic type; it is a generic `[EntityId]`, or one in a generic type; it has a type parameter it cannot use; or it is named after a member the generator writes on it. |
 | `VO0020` | Error | `Comparison`, `ValueSet` or `Granularity` holds a value its enum does not define. |
-| `VO0021` | Error | The `Pattern` option of `[ValueObject<T>]`, reported by the compiler and read by nothing. Implement `IValueObjectPatternValidator` with `[GeneratedRegex("X", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)] public static partial Regex Pattern { get; }` and remove `Pattern = "X"`. Any minor version may remove the option before 1.0.0. |
 | `VO0023` | Error | `IValueObjectPatternValidator` on a value object whose underlying type is not `string`. |
 | `VO0024` | Error | `IValueObjectPatternValidator` on an `[EntityId]`, which validates and publishes its own format. |
 | `VO0025` | Warning | The `[GeneratedRegex]` behind `Pattern` sets `IgnoreCase`, `Multiline`, `Singleline` or `IgnorePatternWhitespace`, which the OpenAPI `pattern` cannot carry. |
 | `VO0026` | Warning | The `[GeneratedRegex]` behind `Pattern` sets no `matchTimeoutMilliseconds`. |
 | `VO0027` | Error | `[KnownValue]` on a member of an `[EntityId]`, which generates no known values. |
-| `VO0028` | Error | The `Minimum` or `Maximum` option of `[ValueObject<T>]`, reported by the compiler and read by nothing. Implement `IValueObjectMinimum<T>` or `IValueObjectMaximum<T>` with a static property of the underlying type and remove the option. Any minor version may remove it before 1.0.0. |
 | `VO0030` | Error | `IValueObjectMinimum<T>` or `IValueObjectMaximum<T>` over a type that takes no bound, or over another type than the underlying one. |
 | `VO0031` | Error | The example or a known value declared on the type is one its own rules refuse, wherever the generator can evaluate them on a constant: a length, an empty string, a bound returned as a constant, a closed value set. The contract kit checks the rest at run time. |
 | `VO0032` | Error | A value object created uninitialized, by `default` or `new T()`, in code another source generator wrote: Riok.Mapperly, the configuration binding generator, or a tool `adcodicem_value_objects.generated_code_tools` names in a `.globalconfig`. |
 | `VO0033` | Warning | A value object whose own declaration lists no interface bringing `IParsable<TSelf>`, in a project where the Request Delegate Generator runs and that references ASP.NET Core's endpoint routing: that generator would bind it from the request body. A code fix lists the contract. |
-| `VO0034` | Error | `[KnownValue("France", "FR")]` on the type, the form that took the value as text, reported by the compiler and read by nothing. A code fix rewrites it into a member, `[KnownValue] public static readonly CountryCode France = Known("FR");`. Any minor version may remove the form before 1.0.0. |
-| `VO0035` | Error | The `Example` option of `[ValueObject<T>]` or `[EntityId]`, reported by the compiler and read by nothing. Implement `IValueObjectExample<TSelf>`. Any minor version may remove it before 1.0.0. |
 | `VO0036` | Error | A member marked `[KnownValue]` that is not a `static readonly` field or a static get-only auto-property of the type, initialized by `Known(...)` with the value as its one argument. |
 | `VO0037` | Error | `Known` called anywhere but in the initializer of a member marked `[KnownValue]`, which would skip the membership of a closed set. |
 | `VO0038` | Error | `IValueObjectExample<T>` over another type than the value object itself. |

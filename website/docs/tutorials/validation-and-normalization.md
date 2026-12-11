@@ -40,7 +40,7 @@ public readonly partial struct Quantity : IValueObjectMinimum<int>, IValueObject
 `Quantity.TryCreate(0, out _)` fails with `value_object.out_of_range`, and the OpenAPI schema publishes both bounds
 as `minimum` and `maximum`. A bound is a constant, written as an expression-bodied property; a bound relative to the
 clock is a rule, and belongs in a validator, [below](#rules-that-need-code). The `Minimum` and `Maximum`
-options of `[ValueObject<T>]` once did this job, with the bound written as text; they no longer compile (`VO0028`).
+options of `[ValueObject<T>]` once did this job, with the bound written as text; they were removed in 1.0.0.
 
 ## A pattern
 
@@ -63,7 +63,7 @@ pattern's text off `[GeneratedRegex]` when the type compiles, and the OpenAPI sc
 lengths. Keep both arguments: `CultureInvariant` makes the match independent of the culture, and without
 `matchTimeoutMilliseconds` a pathological input could hold a thread, which `VO0026` reports. The
 [authoring reference](../authoring-guide.md#a-pattern) covers the rest. The `Pattern` option of
-`[ValueObject<T>]` once did this job; it built its regular expression at run time, and no longer compiles (`VO0021`).
+`[ValueObject<T>]` once did this job; it built its regular expression at run time, and was removed in 1.0.0.
 
 ## Normalizing what comes in
 

@@ -102,8 +102,9 @@ by the [contract kit](../how-to/test-value-objects.md) instead.
 ## Migrating from known values written as text
 
 Earlier versions declared a known value on the type, `[KnownValue("France", "FR")]`, its value written as text the
-generator parsed. That form no longer compiles (`VO0034`). Its code fix rewrites each attribute into the member above,
-the value written as an expression of the underlying type, `new Guid("…")` or `new DateOnly(2024, 1, 31)`, and fixes
-every one in a document, a project or the solution at once.
+generator parsed. That form was removed in 1.0.0. On a 0.x version it is `VO0034`, whose code fix rewrites each
+attribute into the member above, the value written as an expression of the underlying type, `new Guid("…")` or
+`new DateOnly(2024, 1, 31)`, and fixes every one in a document, a project or the solution at once: run it before
+moving to 1.0.0, or write the members by hand.
 
 Next: [From request to database](./request-to-database.md), which puts these types behind an API.

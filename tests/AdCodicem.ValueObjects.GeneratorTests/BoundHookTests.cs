@@ -200,8 +200,8 @@ public sealed class BoundHookTests
     }
 
     /// <summary>
-    /// A bound a validator may check or a normalizer clamp to itself, as they had to before the hooks existed, one the
-    /// deprecated option still sets, a field, which could not implement the hook, one of another type, one that is not
+    /// A bound a validator may check or a normalizer clamp to itself, as they had to before the hooks existed, a field,
+    /// which could not implement the hook, one of another type, one that is not
     /// public, not static or not a property, and one on a type that takes no bound are no hook written without its
     /// interface.
     /// </summary>
@@ -226,12 +226,6 @@ public sealed class BoundHookTests
                 public static double Maximum => 1;
 
                 public static double NormalizeValue(double value) => Math.Clamp(value, Minimum, Maximum);
-            }
-
-            [ValueObject<int>(Maximum = "100")]
-            public readonly partial struct Percentage
-            {
-                public static int Maximum => 100;
             }
 
             [ValueObject<int>]
