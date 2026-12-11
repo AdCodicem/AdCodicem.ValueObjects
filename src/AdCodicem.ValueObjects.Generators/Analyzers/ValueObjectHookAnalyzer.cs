@@ -32,9 +32,8 @@ namespace AdCodicem.ValueObjects.Generators.Analyzers;
 /// type, on a value object that does not implement <c>IValueObjectMinimum&lt;T&gt;</c> or
 /// <c>IValueObjectMaximum&lt;T&gt;</c>. A field is left alone, since it could not implement the hook: a constant used
 /// in an attribute or a pattern would have to stop being one. So is a bound on a type implementing a validator or a
-/// normalizer, which may check it or clamp to it itself, as it had to before the bound hooks existed, and a bound the
-/// attribute already sets through its deprecated option, which <c>VO0028</c> reports. A type that takes no bound - a
-/// string, a Guid, a boolean, an identifier - is left to <c>VO0030</c>.
+/// normalizer, which may check it or clamp to it itself, as it had to before the bound hooks existed. A type that takes
+/// no bound - a string, a Guid, a boolean, an identifier - is left to <c>VO0030</c>.
 /// </para>
 /// <para>
 /// So is the example hook: a public static <c>Example</c> property of the value object's own type, on a value object or
@@ -229,9 +228,7 @@ public sealed class ValueObjectHookAnalyzer : DiagnosticAnalyzer
             var bound = containingType.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault(property =>
                 property is { IsStatic: true, DeclaredAccessibility: Accessibility.Public, DeclaringSyntaxReferences.Length: > 0 }
                 && SymbolEqualityComparer.Default.Equals(property.Type, underlying));
-            if (bound is null
-                || Implements(containingType, hook)
-                || attribute.NamedArguments.Any(argument => argument.Key == name))
+            if (bound is null || Implements(containingType, hook))
             {
                 continue;
             }

@@ -12,9 +12,9 @@ The generator, every diagnostic, the analyzers and code fixes, incremental cachi
   version, on a laptop and in CI alike.
 - Assert caching on `IncrementalStepRunReason`, the only way to notice a caching regression, which breaks nothing visible
   while making every IDE keystroke re-run the pipeline.
-- An `[Obsolete(error: true)]` diagnostic (`VO0021`, `VO0028`, `VO0034`, `VO0035`) is tested by compiling a snippet and
-  reading it among the compilation's diagnostics: no `#pragma` silences it, and the compiler reports it nowhere inside a
-  member or type itself `[Obsolete]`.
+- An `[Obsolete(error: true)]` diagnostic is tested by compiling a snippet and reading it among the compilation's
+  diagnostics: no `#pragma` silences it, and the compiler reports it nowhere inside a member or type itself
+  `[Obsolete]`.
 - The harness ignores CS1701 and CS1702, which the SDK passes as `/nowarn`, for protobuf-net's assemblies built against
   .NET 8. The project references `AdCodicem.ValueObjects.ProtobufNet` for `SerializerContractAnalyzerTests` and
   `SerializerContractCodeFixTests` alone (`VO0043`'s fix names its serializer); they declare the other serializers'
