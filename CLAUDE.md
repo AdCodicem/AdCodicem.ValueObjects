@@ -162,8 +162,8 @@ Native AOT and the compiled model: `tests/NativeAot/CLAUDE.md`. The .NET 11 comp
 - `IValueObjectExample<TSelf>` returns an instance, which the schema reads through `ValueObjectExample.Of<TSelf>()` and
   publishes as its underlying value (`ValueObjectSchema.Example` is `object?`). `VO0038`: an example hook over another
   type (ADR 0011).
-- The `Pattern`, `Minimum`, `Maximum` and `Example` options are `[Obsolete(error: true)]` (`VO0021`, `VO0028`, `VO0035`)
-  and read by nothing; any minor may remove them.
+- The `Pattern`, `Minimum`, `Maximum` and `Example` options and `[KnownValue]`'s constructor taking a name and a value
+  were removed in 1.0.0; their compile errors `VO0021`, `VO0028`, `VO0034` and `VO0035` are retired.
 
 ## Invariants
 
@@ -220,9 +220,9 @@ Native AOT and the compiled model: `tests/NativeAot/CLAUDE.md`. The .NET 11 comp
   pattern hook; the Request Delegate Generator binds a value object of its own project from the body unless the
   declaration lists its contract (`VO0033`).
 - **Every diagnostic is tracked** in `src/AdCodicem.ValueObjects.Generators/AnalyzerReleases.Shipped.md` or
-  `.Unshipped.md`, or RS2008 fails the build. `VO0021`, `VO0028`, `VO0034` and `VO0035` are the exceptions: the
-  `DiagnosticId` of an `[Obsolete(error: true)]`, which the compiler reports, documented by hand. Never reuse a retired
-  identifier (`website/docs/reference/diagnostics.md`).
+  `.Unshipped.md`, or RS2008 fails the build, but the `DiagnosticId` of an `[Obsolete(error: true)]`, which the
+  compiler reports, documented by hand. Never reuse a retired identifier, `VO0021`, `VO0028`, `VO0034` and `VO0035`
+  included (`website/docs/reference/diagnostics.md`).
 - **`#pragma` silences an analyzer's diagnostic, never the generator's.** `VO0025`, `VO0026` and the generator's other
   warnings fail the build whatever surrounds the declaration: a test needing such a type writes the value object by hand.
   A diagnostic users must be able to silence is an analyzer (`VO0047`, `NonUnicodeTextAnalyzer`). No `#pragma` silences

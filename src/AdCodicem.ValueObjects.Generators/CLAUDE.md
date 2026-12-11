@@ -43,8 +43,6 @@ Targets `netstandard2.0`, ships inside the `AdCodicem.ValueObjects` package (not
 - `VO0033` reads `EnableRequestDelegateGenerator` and `VO0042` reads `PublishAot` through the `CompilerVisibleProperty`
   items of `src/AdCodicem.ValueObjects/build/AdCodicem.ValueObjects.props`. NuGet imports them into a consumer; a project
   referencing the generator by project must `<Import>` that file itself, as RdgTests does, or the analyzer sees nothing.
-- `KnownValueMemberCodeFixProvider` (`src/AdCodicem.ValueObjects.CodeFixes`) rewrites the obsolete `[KnownValue]` constructor taking a name and a
-  value (`VO0034`).
 - `DeclarationCodeFixProvider` fixes diagnostics the generator reports (`VO0001`, `VO0002`, `VO0009`), located by a
   path and a span rather than a tree; GeneratorTests drive it through `GeneratorHarness.FixGeneratorDiagnosticsAsync`.
   `VO0009` comes only once `ValidateDeclaration` accepts the type itself. `DeclareHookCodeFixProvider` (`VO0011`) reads

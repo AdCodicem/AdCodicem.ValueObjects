@@ -278,8 +278,7 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
             nonUnicode = false;
         }
 
-        // The text options, Pattern, Minimum and Maximum, are compile errors (VO0021, VO0028) that nothing reads: what
-        // they set would not survive the compiler. The hooks replace them.
+        // The rules are hooks the type implements; the attribute carries no pattern, bound or example (ADR 0011).
         var patternHook = ReadPatternHook(symbol, underlying, location, diagnostics);
         var minimumHook = ReadBoundHook(symbol, underlying, "IValueObjectMinimum`1", location, diagnostics);
         var maximumHook = ReadBoundHook(symbol, underlying, "IValueObjectMaximum`1", location, diagnostics);
@@ -1150,8 +1149,7 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
     /// </para>
     /// <para>
     /// The members come in the order the compiler lists them: declaration order within a file, then the order of the
-    /// files for a type split across partial declarations. A <c>[KnownValue]</c> on the type itself, the form that took a
-    /// name and a value, is a compile error (<c>VO0034</c>) and declares nothing.
+    /// files for a type split across partial declarations.
     /// </para>
     /// </remarks>
     /// <param name="symbol">Annotated type.</param>
@@ -1163,7 +1161,7 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
     /// checked against.
     /// </param>
     /// <param name="declaresAny">
-    /// Whether the type marks any member, or carries the attribute itself, so that a closed set is not reported as
+    /// Whether the type marks any member, so that a closed set whose members are all refused is not reported as
     /// declaring no value besides.
     /// </param>
     /// <returns>The known values, in declaration order.</returns>
@@ -1176,7 +1174,7 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         out bool declaresAny)
     {
         var knownValues = new List<KnownValueModel>();
-        declaresAny = symbol.GetAttributes().Any(IsKnownValueAttribute);
+        declaresAny = false;
 
         foreach (var (member, attribute) in KnownValueMembers(symbol))
         {

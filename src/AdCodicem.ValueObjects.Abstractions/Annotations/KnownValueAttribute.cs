@@ -28,7 +28,7 @@ namespace AdCodicem.ValueObjects.Annotations;
 /// renames its member in every client generated afterwards.
 /// </para>
 /// </remarks>
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property | AttributeTargets.Struct, AllowMultiple = true, Inherited = false)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, Inherited = false)]
 public sealed class KnownValueAttribute : Attribute
 {
     /// <summary>
@@ -36,28 +36,6 @@ public sealed class KnownValueAttribute : Attribute
     /// </summary>
     public KnownValueAttribute()
     {
-    }
-
-    /// <summary>
-    /// Declared a known value on the type, by name and value. Removed: declare the member instead.
-    /// </summary>
-    /// <param name="name">The name the generated property took.</param>
-    /// <param name="value">The underlying value, written as text for a type an attribute argument cannot carry.</param>
-    /// <remarks>
-    /// The name was an identifier the generator created and the value a constant or text it read under a grammar of its
-    /// own. A member the author declares is checked by the compiler instead. <c>[KnownValue("France", "FR")]</c> on the
-    /// type becomes <c>[KnownValue] public static readonly CountryCode France = Known("FR");</c> in it, which a code fix
-    /// writes. Any minor version may remove this constructor before 1.0.0.
-    /// </remarks>
-    [Obsolete(
-        "Declare the known value as a member of the value object, [KnownValue] public static readonly TSelf Name = "
-        + "Known(value), which a code fix writes. Any minor version may remove this constructor before 1.0.0.",
-        error: true,
-        DiagnosticId = "VO0034")]
-    public KnownValueAttribute(string name, object value)
-    {
-        _ = name;
-        _ = value;
     }
 
     /// <summary>
