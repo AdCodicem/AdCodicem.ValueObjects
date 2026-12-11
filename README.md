@@ -177,14 +177,14 @@ packages ran against MongoDB 8 until then.
 
 ## Versioning
 
-The packages follow semantic versioning from 1.0.0 on: from then, only a major version breaks the public API or
-removes a member. Before 1.0.0, the version is `0.<minor>.<patch>`, and a minor version may break part of the public
-API, or deprecate or remove part of it, without waiting for a major: read the
-[changelog](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/CHANGELOG.md) before taking a new minor. A
-patch never breaks anything, before 1.0.0 or after. A member deprecated rather than removed outright is reported by
-the compiler wherever it is used, with a diagnostic naming its replacement. A member that is read by nothing any more
-stays a while as a compile error that says what replaces it (`VO0021`, `VO0028`, `VO0034`, `VO0035`), and any minor
-version may then remove it.
+The packages follow semantic versioning from 1.0.0 on: only a major version breaks the public API or removes a
+member, a minor version adds to it, and a patch never breaks anything. A member deprecated rather than removed outright
+is reported by the compiler wherever it is used, with a diagnostic naming its replacement, and only a major version
+removes it; one that is read by nothing any more stays a compile error that says what replaces it until then. The
+`0.<minor>.<patch>` versions before 1.0.0 let a minor version break, deprecate or remove part of the public API, and
+1.0.0 removes the options 0.x deprecated (`VO0021`, `VO0028`, `VO0034`, `VO0035`): move off them on the last 0.x,
+whose compile errors name each replacement, and read the
+[changelog](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/CHANGELOG.md) before moving to 1.0.0.
 
 ## Trying a preview
 

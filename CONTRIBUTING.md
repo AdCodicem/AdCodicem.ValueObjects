@@ -69,8 +69,8 @@ be anything:
 release on their own, with two exceptions that bump the patch because they change what ships inside every
 package: `build(pack)` for the package metadata, and `docs(readme)` for the README, which is also each package's
 page on nuget.org. A breaking change is marked with `!` after the type, or a `BREAKING CHANGE:` footer. It bumps
-the minor while the version is 0.x, and the major from 1.0 on: before 1.0.0, a minor release may break, deprecate
-or remove part of the public API, and only from 1.0.0 on does a breaking change wait for a major.
+the major: from 1.0.0 on, only a major release breaks, or removes part of, the public API. (Before 1.0.0, a breaking
+change bumped the minor.)
 
 ```
 feat(generator): emit a span-based TryParse for numeric underlying types
