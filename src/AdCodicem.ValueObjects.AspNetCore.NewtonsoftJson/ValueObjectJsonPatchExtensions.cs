@@ -16,7 +16,8 @@ namespace AdCodicem.ValueObjects.AspNetCore.NewtonsoftJson;
 /// MVC reads a <see cref="JsonPatchDocument{TModel}"/> body through its JSON Patch formatter, which holds each value as
 /// JSON until the document is applied. JSON Patch's own <c>ApplyTo</c> then converts it by writing it to text and
 /// reading it back under settings of its own, and reports any refusal in its own words, which quote the value and name
-/// no rule; MVC's <c>ApplyTo(objectToApplyTo, ModelState)</c> puts every error under the type name of the object. These
+/// no rule; MVC's <c>ApplyTo(objectToApplyTo, ModelState)</c> stops at the first error and puts it under the type name
+/// of the object. These
 /// methods apply the same document through the value objects' rules, with their messages and codes.
 /// </para>
 /// <para>
@@ -53,7 +54,8 @@ namespace AdCodicem.ValueObjects.AspNetCore.NewtonsoftJson;
 /// so is <c>-</c>, the end of a list, where it holds no element to read, remove, replace or test.
 /// </para>
 /// <para>
-/// Every operation is applied in turn, after one that failed too, as MVC's <c>ApplyTo</c> does: on
+/// Every operation is applied in turn, after one that failed too, so that every error is reported, where MVC's
+/// <c>ApplyTo</c> stops at the first since ASP.NET Core 10.0.16: on
 /// <see langword="false"/> the object is partly patched, and is not to be saved. JSON Patch stops at an operation it
 /// cannot read, an unknown <c>op</c> or a path with a bad escape, which is reported. Nothing is thrown for what the client
 /// sent; the messages are English, as those of a body Newtonsoft.Json reads.
