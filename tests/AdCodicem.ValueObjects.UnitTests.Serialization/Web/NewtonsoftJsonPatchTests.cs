@@ -168,8 +168,9 @@ public sealed class NewtonsoftJsonPatchTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// MVC's own <c>ApplyTo</c> puts every error under the type name of the object, in JSON Patch's words, which quote the
-    /// value, records no code, and removes a value object that cannot be null by setting its default instance.
+    /// MVC's own <c>ApplyTo</c> stops at the first error, since ASP.NET Core 10.0.16, and puts it under the type name of
+    /// the object, in JSON Patch's words, which quote the value, records no code, and removes a value object that cannot
+    /// be null by setting its default instance.
     /// </summary>
     [Fact]
     public async Task MVC_s_own_ApplyTo_keys_every_error_by_the_type_quotes_the_value_and_records_no_code()
@@ -190,7 +191,6 @@ public sealed class NewtonsoftJsonPatchTests : IAsyncLifetime
             [nameof(PatchedAccount)] =
             [
                 "The value '1001' is invalid for target location.",
-                "The provided path segment 'XX' cannot be converted to the target type.",
             ],
         });
         removed.StatusCode.Should().Be(HttpStatusCode.OK);

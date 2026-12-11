@@ -470,8 +470,8 @@ What each operation does to a value object:
   starts with `/`: `patch/quantity`. An operation that names no `path` is keyed by the prefix alone. A key refused twice
   keeps both messages and its first code, and an error past `MvcOptions.MaxModelValidationErrors` records no code, so
   that every code has its message.
-- Every operation is applied in turn, after one that failed too, as MVC's `ApplyTo` does: on `false` the object is
-  partly patched, so do not save it. JSON Patch stops at an operation it cannot read, an unknown `op` or a path with a
+- Every operation is applied in turn, after one that failed too, so that every error is reported, where MVC's
+  `ApplyTo` stops at the first since ASP.NET Core 10.0.16: on `false` the object is partly patched, so do not save it. JSON Patch stops at an operation it cannot read, an unknown `op` or a path with a
   bad escape, which is reported. An operation that names no `path`, or a `copy` or a `move` that names no `from`, is an
   error, where JSON Patch throws an `ArgumentNullException`, which MVC answers with a 500; so is `-`, the end of a list,
   where it holds no element to read, remove, replace or test, where JSON Patch throws an `ArgumentOutOfRangeException`.
@@ -485,8 +485,8 @@ What each operation does to a value object:
   object sees them.
 - Nothing is thrown for what the client sent; a `null` argument throws an `ArgumentNullException`.
 
-MVC's own `patch.ApplyTo(account, ModelState)` is unchanged. It puts every error under the object's type name,
-`"Account"`, in JSON Patch's words, "The value '500' is invalid for target location.", with no code. Its `remove`, and a
+MVC's own `patch.ApplyTo(account, ModelState)` is unchanged. It stops at the first error, since ASP.NET Core 10.0.16
+(RFC 6902 aborts a document on an error), and puts it under the object's type name, `"Account"`, in JSON Patch's words, "The value '500' is invalid for target location.", with no code. Its `remove`, and a
 `move` from a value object that cannot be `null`, write the default instance with no error
 ([default instances](../reference/default-instances.md)); its `copy` of a value object written by hand gives the
 default instance; a `DateTimeOffset` value object refuses any text, and a `decimal` loses the digits past a `double`'s.
