@@ -48,9 +48,9 @@
   </ItemGroup>
 
   <!--
-    The next major, as an application on it references it, moved by hand at each servicing release (Renovate ignores
-    tests/). Npgsql's provider takes Entity Framework Core [11.0.0, 12.0.0), so EF Core's patches need no Npgsql
-    release.
+    The next major, as an application on it references it, moved at each servicing release by Renovate's ".NET
+    servicing" group, as build(deps) since the island ships nothing. Npgsql's provider takes Entity Framework Core
+    [11.0.0, 12.0.0), so EF Core's patches need no Npgsql release.
   -->
   <ItemGroup Label=".NET 11">
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
