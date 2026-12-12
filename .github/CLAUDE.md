@@ -99,6 +99,11 @@ The runbook (one-time settings, routines, dependency updates) is `docs/maintaini
   listed package `fix(deps):`, every other `build(deps):`; a major of a shipped package that breaks consumers is
   retitled `fix(deps)!:` by hand before it merges. Every pull request is squash-merged, its title the commit
   semantic-release reads.
+- Never give a `renovate.json` group a `semanticCommitType`: Renovate titles a pull request with the highest type among
+  its updates (`fix` over `build`), so a group is `fix(deps)` exactly when it moves a shipped package, and a type set on
+  the group titles its test-only updates `fix(deps)` too, a release for nothing. The island rule (`tests/Compat/**`,
+  after "Shipped") titles the compatibility island's pins `build(deps)`, shipped names included: Renovate's NuGet
+  manager reads `tests/`, which `:ignoreModulesAndTests` skips for every other manager.
 - A Renovate vulnerability update pinning a transitive dependency the list does not name yet opens as `build(deps)` and
   fails `build`, so `build and test`. Push the line to the list and to `renovate.json`'s "Shipped" rule on its branch,
   then retitle it `fix(deps): …`: Renovate titled it from the base branch's configuration. Never land the line in a pull
