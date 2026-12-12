@@ -178,10 +178,10 @@ The runbook (one-time settings, routines, dependency updates) is `docs/maintaini
   suite's report with `--generator`.
 - A job that must block a merge goes into the `gate` job's `needs`, never into the rulesets: a check per job
   would touch the ruleset at every rename (ADR 0013, Rejected).
-- `heavy.yml` holds `native AOT`, `integration tests` (with `compiled-model.sh jit`, the SQL
-  Server round trip) and `compat (.NET 11)`. It runs by itself on every push to `main` and on dispatch, and is called
-  by `ci.yml` on every pull request with `skip-compat: true`, and by `preview.yml` and `release.yml` before their
-  publish job. `ci.yml` never calls it on a push: heavy.yml's own push run is the one main gets.
+- `heavy.yml` holds `native AOT`, `integration tests` (with `compiled-model.sh jit`, the SQL Server round trip; the
+  suite and the round trip on EF Core 10, then on EF Core 11) and `compat (.NET 11)`. It runs by itself on every push to
+  `main` and on dispatch, and is called by `ci.yml` on every pull request with `skip-compat: true`, and by `preview.yml`
+  and `release.yml` before their publish job. `ci.yml` never calls it on a push: heavy.yml's own push run is the one main gets.
 - `skip-compat` skips every step of compat, never the job, which stays green (see below). It is negative because a
   push and a dispatch leave `inputs` empty, and an empty input compares equal to `false` in an expression: an input
   `compat` defaulting to true would read false on main and skip compat there.

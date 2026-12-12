@@ -158,14 +158,14 @@ templates.
 ## From the options written as text of an earlier version
 
 Earlier versions read four rules off `[ValueObject<T>]` and `[KnownValue]` as text, which the generator parsed under
-a grammar of its own and the compiler knew nothing of. Each is now declared as a value the compiler checks, and the
-old form is a compile error that names its replacement, which any minor version may remove before 1.0.0. Move one type
-at a time; the contract kit, pointed at the type with the values its tests already use, checks that it accepts and
+a grammar of its own and the compiler knew nothing of. Each is now declared as a value the compiler checks. The old
+forms were removed in 1.0.0: the last 0.x versions report each as a compile error that names its replacement, so
+migrate on one of those before moving to 1.0.0. Move one type at a time; the contract kit, pointed at the type with the values its tests already use, checks that it accepts and
 rejects what it did.
 
 ### The pattern
 
-`Pattern = "..."` built its `Regex` at run time, which native AOT interprets, and is `VO0021`. Move each pattern to
+`Pattern = "..."` built its `Regex` at run time, which native AOT interprets (`VO0021` on 0.x). Move each pattern to
 `IValueObjectPatternValidator`:
 
 ```csharp skip
@@ -193,14 +193,14 @@ they are what the option used, so the type accepts and rejects the same values, 
 
 ### The bounds
 
-`Minimum = "..."` and `Maximum = "..."` are `VO0028`. Declare each bound as a static property of the underlying type
+`Minimum = "..."` and `Maximum = "..."` (`VO0028` on 0.x): declare each bound as a static property of the underlying type
 through `IValueObjectMinimum<T>` and `IValueObjectMaximum<T>`, `public static DateOnly Minimum => new(1900, 1, 1);`.
 [Moving off `Minimum` and `Maximum`](../reference/diagnostics.md#moving-off-minimum-and-maximum) shows the change, and
 the one difference a client may see: the message quotes a real, a time or a date and time in its round-trip form.
 
 ### The known values
 
-`[KnownValue("France", "FR")]` on the type is `VO0034`. Each known value becomes a member of the type, initialized
+`[KnownValue("France", "FR")]` on the type (`VO0034` on 0.x): each known value becomes a member of the type, initialized
 through the generated `Known`:
 
 ```csharp
@@ -212,13 +212,13 @@ public readonly partial struct CountryCode
 }
 ```
 
-The code fix of `VO0034` writes it, with the value as an expression of the underlying type, for every attribute of
+On 0.x, the code fix of `VO0034` writes it, with the value as an expression of the underlying type, for every attribute of
 a document, a project or the solution at once. The names, the order, the descriptions and the schema are unchanged;
 the known values were generated properties and are now your fields, which only a reflection over the type's
 properties notices. [Known values](../tutorials/known-values.md) has the rules a member follows.
 
 ### The example
 
-`Example = "..."` on `[ValueObject<T>]` or `[EntityId]` is `VO0035`. Implement `IValueObjectExample<TSelf>`, whose
+`Example = "..."` on `[ValueObject<T>]` or `[EntityId]` (`VO0035` on 0.x): implement `IValueObjectExample<TSelf>`, whose
 example the type's own rules create, `public static Iban Example => Create("FR7630006000011234567890189");`. The
 OpenAPI document publishes the same value.

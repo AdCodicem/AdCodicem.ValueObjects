@@ -97,24 +97,6 @@ public sealed class KnownValueMemberTests
     }
 
     /// <summary>
-    /// A known value on the type itself, the form that took a name and a value, is the compiler's error, VO0034, which
-    /// a code fix rewrites. It declares nothing, so a closed set carrying it is not reported as declaring no value too.
-    /// </summary>
-    [Fact]
-    public void A_known_value_declared_on_the_type_is_the_compilers_error_and_declares_nothing()
-    {
-        var run = GeneratorHarness.Run("""
-            [ValueObject<string>(ValueSet = ValueSetKind.Closed)]
-            [KnownValue("France", "FR")]
-            public readonly partial struct Country;
-            """);
-
-        run.Diagnostics.Should().BeEmpty();
-        run.CompilationDiagnostics.Select(diagnostic => diagnostic.Id).Should().Equal("VO0034");
-        run.SingleValueObject.Should().NotContain("France").And.NotContain("KnownUnderlyingValues");
-    }
-
-    /// <summary>
     /// A known value may be a field or a get-only auto-property, of any accessibility: the closed set accepts it, and the
     /// schema publishes it, whether the type exposes it or not.
     /// </summary>

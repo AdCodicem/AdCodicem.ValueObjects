@@ -33,9 +33,8 @@ major in a release that says so, and an application on the older one keeps the v
 
 ### Is it ready for production?
 
-It is still at 0.x. Semantic versioning holds from 1.0.0 on, where only a major version breaks the public API;
-until then, a minor version may break, deprecate or remove part of it, so read the changelog before taking a new
-minor ([Versioning](./packages.md#versioning)). Every change is recorded in the
+Yes, from 1.0.0 on: semantic versioning holds, and only a major version breaks the public API
+([Versioning](./packages.md#versioning)). Every change is recorded in the
 [changelog](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/CHANGELOG.md). Stable releases are
 cut by hand; in between, a preview is published in any week in which something that ships has changed
 ([Trying a preview](./packages.md#trying-a-preview)).
@@ -412,6 +411,6 @@ Through `IValueObjectPatternValidator`, yes. Its `Pattern` is a `[GeneratedRegex
 regex source generator turns into code at build time, so it runs the same under native AOT as under the JIT and
 costs nothing until it first runs. The `Pattern` option of `[ValueObject<T>]` did not: it built its `Regex` at
 start-up with `RegexOptions.Compiled`, which native AOT cannot honour, so there the expression was interpreted. The
-option no longer compiles (`VO0021`), and any minor version may remove it before 1.0.0;
+option was removed in 1.0.0;
 [Diagnostics](./reference/diagnostics.md#moving-off-pattern) shows the change. [Benchmarks](./benchmarks.md)
 has the measurements.

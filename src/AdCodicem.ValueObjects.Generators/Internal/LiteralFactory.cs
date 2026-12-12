@@ -12,9 +12,7 @@ namespace AdCodicem.ValueObjects.Generators.Internal;
 /// <remarks>
 /// <para>
 /// The generator hands it the constants the compiler evaluates, the argument of <c>Known</c> or of <c>Create</c> and
-/// the value a bound hook returns, to hold them to the rules of the type at compile time. The code fix of <c>VO0034</c>
-/// hands it the text an attribute took for a type no attribute argument can carry, a <c>Guid</c>, a <c>decimal</c> or a
-/// <c>DateOnly</c>, to rewrite a known value declared on the type as the member that declares it now.
+/// the value a bound hook returns, to hold them to the rules of the type at compile time.
 /// </para>
 /// <para>
 /// Each type is read in one canonical form and in no other: no white space around it, no culture, no time zone, and
