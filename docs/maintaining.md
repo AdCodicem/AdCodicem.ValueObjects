@@ -267,6 +267,10 @@ and security updates are off.
   `Microsoft.CodeAnalysis.CSharp` and `PolySharp`, compiled into the generator; a step of `ci.yml` fails when it no
   longer matches the packed nuspecs, or when `renovate.json`'s rule names other packages. A major of a shipped package
   that breaks consumers is retitled `fix(deps)!: …` before it merges, which releases a minor while the version is 0.x.
+  A group sets no type of its own: Renovate titles a pull request with the highest type among its updates (`fix` over
+  `build`), so a group is `fix(deps)` only when it moves a shipped package, and `build(deps)` when it moves test-only
+  packages or the compatibility island alone. The island ships nothing: its rule titles its pins `build(deps)`, those
+  the "Shipped" rule names included.
 - **No framework major.** The majors of `Microsoft.EntityFrameworkCore*`, `Microsoft.AspNetCore.*`,
   `Microsoft.Extensions.*`, `Microsoft.OpenApi`, `Npgsql.EntityFrameworkCore.PostgreSQL`, `HotChocolate*`,
   `NJsonSchema*` and the packages whose majors follow them (`dotnet-ef`, `NSwag.*`, `Swashbuckle.AspNetCore*`,
@@ -276,11 +280,14 @@ and security updates are off.
   major is supported by a decision, a dependency floor or a target framework
   ([ADR-0010](adr/0010-version-every-package-in-lockstep-independently-of-dotnet.md)), never by a bump, so check the
   shipped dependencies for one before each stable release. A vulnerability fixed only on a new major opens no pull
-  request, and its alert stays open: treat it as a deliberate migration under ADR-0010.
+  request, and its alert stays open: treat it as a deliberate migration under ADR-0010. `Microsoft.Agents.AI`,
+  test-only, holds at 1.28.x for the same reason: 1.29 requires `Microsoft.Extensions.AI.Abstractions` and
+  `Microsoft.Extensions.DependencyInjection.Abstractions` 11 (NU1109 on the 10.x pins, #283); lift the rule with the
+  move to `Microsoft.Extensions.AI` 11.
 - **Families in groups of their own.** `xunit.v3*`, `Microsoft.CodeAnalysis*`, `HotChocolate*`,
   `ModelContextProtocol*`, `Microsoft.Azure.Functions.Worker*`, `protobuf-net*`, `NJsonSchema*` with `NSwag.*`, and
   Confluent's packages with `librdkafka.redist`, require one another at one version, so a bump of some without the rest
-  fails the restore (NU1608, #189; NU1605). Each family comes in a pull request of its own, `fix(deps)` when it holds a
+  fails the restore (NU1608, #189; NU1605). Each family comes in a pull request of its own, `fix(deps)` when it moves a
   shipped package.
 - **Microsoft's servicing in one pull request.** The ".NET servicing" group moves ASP.NET Core, EF Core, the
   `Microsoft.Extensions.*` packages, Npgsql's provider, `System.Security.Cryptography.Pkcs` and `dotnet-ef` together,
@@ -320,8 +327,6 @@ and security updates are off.
 
 Some versions are bumped by hand, because Renovate never sees them:
 
-- the compatibility island under `tests/Compat` ([below](#the-net-compatibility-island)): `config:recommended` ignores
-  every `tests/` folder, and every other project takes its versions from the root `Directory.Packages.props`;
 - actionlint, which `lint.yml` downloads as a binary: change `ACTIONLINT_VERSION` and `ACTIONLINT_SHA256` together,
   taking the digest of `actionlint_<version>_linux_amd64.tar.gz` from the release's checksums file.
 - the Azurite image the integration suite's Functions fixture names at an exact version
@@ -401,19 +406,23 @@ the packages they publish, and on dispatch, never on a pull request
 main one, and `tests/Compat/Swashbuckle`, which installs `AdCodicem.ValueObjects.Swashbuckle` apart, since Swashbuckle
 10 fails on the `Microsoft.OpenApi` 3 the main project's `Microsoft.AspNetCore.OpenApi` 11 brings; the job runs both,
 the second also when the first fails. The second takes Swashbuckle and `Microsoft.OpenApi` at the package's floors,
-so it has no version to move with .NET 11's. Renovate never sees the island (`config:recommended` ignores
-`tests/`), so it moves by hand:
+so it has no version to move with .NET 11's. Renovate moves the island: `config:recommended`'s
+`:ignoreModulesAndTests` skips `tests/` for every manager but NuGet, so it reads `tests/Compat/Directory.Packages.props`
+and `tests/Compat/global.json` like the root's, and titles their updates `build(deps)` (`renovate.json`'s compatibility
+island rule):
 
-- **At each servicing release of .NET 11** (Microsoft's patch day), one pull request moves the eight .NET 11 packages
-  of `tests/Compat/Directory.Packages.props` (`Microsoft.EntityFrameworkCore.Sqlite`,
-  `Microsoft.EntityFrameworkCore.SqlServer`, `Microsoft.AspNetCore.Mvc.NewtonsoftJson`, `Microsoft.AspNetCore.OpenApi`,
-  `Microsoft.AspNetCore.TestHost`, `Microsoft.AspNetCore.SignalR.Protocols.MessagePack`,
-  `Microsoft.AspNetCore.SignalR.Client`, `Npgsql.EntityFrameworkCore.PostgreSQL`) to their new patch, each once it is
-  published. Npgsql's provider takes EF Core `[11.0.0, 12.0.0)`, so EF Core's two packages move without it, and Npgsql's
-  provider when Npgsql publishes its own patch; its release candidates pinned EF Core's exact build, which held the
-  island on mixed release candidates until the general availability. `tests/Compat/global.json` needs no change:
-  `"version": "11.0.100"` with `"rollForward": "latestFeature"` and `"allowPrerelease": false` lets `setup-dotnet`
-  install the latest 11.0 SDK by itself.
+- **At each servicing release of .NET 11** (Microsoft's patch day), the ".NET servicing" group moves the island's
+  .NET 11 packages (`Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.SqlServer`,
+  `Microsoft.AspNetCore.Mvc.NewtonsoftJson`, `Microsoft.AspNetCore.OpenApi`, `Microsoft.AspNetCore.TestHost`,
+  `Microsoft.AspNetCore.SignalR.Protocols.MessagePack`, `Microsoft.AspNetCore.SignalR.Client`,
+  `Npgsql.EntityFrameworkCore.PostgreSQL`) to their new patch: in the root's pull request when the root moves too,
+  `fix(deps)` then, in a `build(deps)` one of its own otherwise. `compat (.NET 11)` does not run on a pull request, so
+  such an update merges on the other jobs and is checked on `main`. Npgsql's provider takes EF Core `[11.0.0, 12.0.0)`,
+  so EF Core's two packages move without it, and Npgsql's provider when Npgsql publishes its own patch; its release
+  candidates pinned EF Core's exact build, which held the island on mixed release candidates until the general
+  availability. `tests/Compat/global.json` needs no change: `"version": "11.0.100"` with `"rollForward":
+  "latestFeature"` and `"allowPrerelease": false` lets `setup-dotnet` install the latest 11.0 SDK by itself; Renovate
+  moves its `version` with the root's.
 - **When an advisory names one of the island's packages**, the island's restore fails (NuGetAudit, its warnings errors
   as everywhere), on `main` and before the next preview or stable release, which it blocks; GitHub raises no alert, the
   island being out of its graph. Move the package to its fixed patch.
@@ -424,8 +433,9 @@ so it has no version to move with .NET 11's. Renovate never sees the island (`co
 - **When .NET 12 previews arrive**, moving the island to the next major, or adding a second one, is a decision of its
   own. Renaming the job changes the name of its check, which no ruleset requires.
 - **AutoFixture, Bogus and FsCheck move with the root `Directory.Packages.props`**, where their pins are the test-data
-  packages' dependency floors: the island references them directly at those floors, so a Renovate bump of a root pin
-  left behind here fails the island's restore (NU1605, a downgrade), as FsCheck 3.5.0 did the release of 2026-10-29.
+  packages' dependency floors: the island references them directly at those floors, so a root pin left behind here
+  fails the island's restore (NU1605, a downgrade), as FsCheck 3.5.0 did the release of 2026-10-29. Renovate moves both
+  pins in one pull request, since they share a version; a floor raised by hand moves the island's in the same change.
 - **`librdkafka.redist` moves with `Confluent.SchemaRegistry.Serdes.Json`**, in the island as in the repository's
   `Directory.Packages.props`, where `renovate.json`'s Confluent group moves them together: the island and the unit suite's
   `tests/AdCodicem.ValueObjects.UnitTests.Serialization` reference the Kafka client's native library only to leave it

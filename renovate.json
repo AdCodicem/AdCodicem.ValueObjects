@@ -69,6 +69,13 @@
       "groupName": null
     },
     {
+      "description": "The compatibility island ships nothing: build(deps) for its pins, those named by the Shipped rule included. :ignoreModulesAndTests skips tests/ for every manager but NuGet, so Renovate moves tests/Compat; an island pin equal to the root's moves in the root's pull request, which a shipped update of the root still titles fix(deps).",
+      "matchFileNames": [
+        "tests/Compat/**"
+      ],
+      "semanticCommitType": "build"
+    },
+    {
       "description": "A new major of a framework, or of a library a package is built on, is supported by a decision (a dependency floor or a target framework, ADR 0010), never by a bump: Renovate proposes none. A vulnerability fixed only on a new major therefore stays an open alert, and the move is a deliberate migration.",
       "matchManagers": [
         "nuget"
@@ -122,15 +129,24 @@
       "enabled": false
     },
     {
-      "description": "Families whose packages require one another at one version: a bump of some without the rest fails the restore (NU1608, #189). One pull request each, fix(deps) since each family holds a shipped package.",
+      "description": "Microsoft.Agents.AI, test-only, holds at 1.28.x: 1.29 requires Microsoft.Extensions.AI.Abstractions 11 and Microsoft.Extensions.DependencyInjection.Abstractions 11, whose majors the rule above keeps off, so the restore fails on the 10.x pins (NU1109, #283). Lift this once the repository moves to Microsoft.Extensions.AI 11, a decision under ADR 0010.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "Microsoft.Agents.AI"
+      ],
+      "allowedVersions": "<1.29.0"
+    },
+    {
+      "description": "Families whose packages require one another at one version: a bump of some without the rest fails the restore (NU1608, #189). One pull request each, with no type of its own: Renovate titles a group with the highest type among its updates (fix over build), so a group is fix(deps) when it moves a package of the Shipped rule, and build(deps) when it moves test-only packages or the compatibility island alone.",
       "matchManagers": [
         "nuget"
       ],
       "matchPackageNames": [
         "xunit.v3*"
       ],
-      "groupName": "xunit.v3",
-      "semanticCommitType": "fix"
+      "groupName": "xunit.v3"
     },
     {
       "description": "Roslyn: the analyzers package and the API move together.",
@@ -140,8 +156,7 @@
       "matchPackageNames": [
         "Microsoft.CodeAnalysis*"
       ],
-      "groupName": "Roslyn",
-      "semanticCommitType": "fix"
+      "groupName": "Roslyn"
     },
     {
       "matchManagers": [
@@ -150,8 +165,7 @@
       "matchPackageNames": [
         "HotChocolate*"
       ],
-      "groupName": "HotChocolate",
-      "semanticCommitType": "fix"
+      "groupName": "HotChocolate"
     },
     {
       "matchManagers": [
@@ -160,8 +174,7 @@
       "matchPackageNames": [
         "ModelContextProtocol*"
       ],
-      "groupName": "ModelContextProtocol",
-      "semanticCommitType": "fix"
+      "groupName": "ModelContextProtocol"
     },
     {
       "description": "Worker, Worker.Core and Worker.Extensions.Http.AspNetCore ship; Worker.Sdk and Worker.Extensions.Storage.Queues, test-only, move with them.",
@@ -171,8 +184,7 @@
       "matchPackageNames": [
         "Microsoft.Azure.Functions.Worker*"
       ],
-      "groupName": "Azure Functions worker",
-      "semanticCommitType": "fix"
+      "groupName": "Azure Functions worker"
     },
     {
       "matchManagers": [
@@ -181,8 +193,7 @@
       "matchPackageNames": [
         "protobuf-net*"
       ],
-      "groupName": "protobuf-net",
-      "semanticCommitType": "fix"
+      "groupName": "protobuf-net"
     },
     {
       "description": "NSwag's majors follow NJsonSchema's, which the NJsonSchema package is built on.",
@@ -193,8 +204,7 @@
         "NJsonSchema*",
         "NSwag.*"
       ],
-      "groupName": "NJsonSchema",
-      "semanticCommitType": "fix"
+      "groupName": "NJsonSchema"
     },
     {
       "description": "Microsoft's .NET servicing: ASP.NET Core, EF Core, the Microsoft.Extensions packages and Npgsql's provider, which pins EF Core's build, move together, so that an update needing a later Microsoft.Extensions.Options or Microsoft.Extensions.DependencyInjection.Abstractions, transitive pins, brings them along (NU1109 otherwise).",
@@ -209,8 +219,7 @@
         "System.Security.Cryptography.Pkcs",
         "dotnet-ef"
       ],
-      "groupName": ".NET servicing",
-      "semanticCommitType": "fix"
+      "groupName": ".NET servicing"
     },
     {
       "description": "librdkafka.redist moves with Confluent's packages, which ask for their own version of it or later (NU1605 otherwise). Test-only.",
