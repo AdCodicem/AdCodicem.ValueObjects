@@ -19,7 +19,10 @@ public abstract class PrimitiveCollectionTests<TFixture>(TFixture fixture) : ICl
     /// <summary>The table of portfolios each fixture creates once, which the sample's model does not hold.</summary>
     private static readonly ConditionalWeakTable<DatabaseFixture, Task> Portfolios = new();
 
-    /// <summary>Gets the predicate a prefix search on the value of an element of a collection translates to.</summary>
+    /// <summary>
+    /// Gets the predicate a prefix search on the value of an element of a collection translates to: EF Core 10 casts the
+    /// element to its own store type, a cast EF Core 11 leaves out.
+    /// </summary>
     protected abstract string ElementValueSql { get; }
 
     /// <summary>Gets the SQL the provider reads the elements of a collection through, in a query over them.</summary>
@@ -235,7 +238,12 @@ public sealed class PostgreSqlPrimitiveCollectionTests(PostgreSqlFixture fixture
     : PrimitiveCollectionTests<PostgreSqlFixture>(fixture)
 {
     /// <inheritdoc />
-    protected override string ElementValueSql => "WHERE i.value::character varying(34) LIKE @prefix_startswith";
+    protected override string ElementValueSql =>
+#if NET11_0_OR_GREATER
+        "WHERE i.value LIKE @prefix_startswith";
+#else
+        "WHERE i.value::character varying(34) LIKE @prefix_startswith";
+#endif
 
     /// <inheritdoc />
     protected override string ElementsSql => "= ANY (";
@@ -290,7 +298,12 @@ public sealed class SqlServerPrimitiveCollectionTests(SqlServerFixture fixture)
     : PrimitiveCollectionTests<SqlServerFixture>(fixture)
 {
     /// <inheritdoc />
-    protected override string ElementValueSql => "WHERE CAST([i].[value] AS nvarchar(34)) LIKE @prefix_startswith";
+    protected override string ElementValueSql =>
+#if NET11_0_OR_GREATER
+        "WHERE [i].[value] LIKE @prefix_startswith";
+#else
+        "WHERE CAST([i].[value] AS nvarchar(34)) LIKE @prefix_startswith";
+#endif
 
     /// <inheritdoc />
     protected override string ElementsSql => "OPENJSON([p].[Ibans]) WITH ([value] nvarchar(34) '$')";

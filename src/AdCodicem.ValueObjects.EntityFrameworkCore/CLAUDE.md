@@ -2,8 +2,8 @@
 
 User-facing behaviour: `website/docs/how-to/ef-core.md`. Tests: `Persistence/` of
 `tests/AdCodicem.ValueObjects.UnitTests.EfCore` (models built on Npgsql, which opens no connection, and SQLite in
-memory), the integration suite on PostgreSQL and SQL Server, the compiled model of `tests/NativeAot`, and EF Core 11 in
-the island.
+memory), the integration suite on PostgreSQL and SQL Server, the compiled model of `tests/NativeAot`, each on EF Core 10
+and 11 (their `net11.0` target), and the packages as packed on EF Core 11 in the island.
 
 ## Built against EF Core 10, run under 11
 
