@@ -11,6 +11,15 @@
     for native AOT, with the queries of Program.cs precompiled, published with native AOT and never run: two bugs of
     Entity Framework Core stop its queries there.
   -->
+  <!-- EF Core 10, the packages' floor, and EF Core 11 (issue #154), whose versions Directory.Packages.props sets for the
+       net11.0 target: compiled-model.sh names the target, net10.0 unless told otherwise, and `jit` runs on both in
+       heavy.yml. The `aot` model is published on net10.0 alone. Directory.Build.props sets one target for every project,
+       cleared here. -->
+  <PropertyGroup>
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+  </PropertyGroup>
+
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>AdCodicem.ValueObjects.CompiledModel</RootNamespace>

@@ -230,9 +230,13 @@
   </ItemGroup>
 
   <!--
-    Entity Framework Core 11, for the net11.0 target of tests/AdCodicem.ValueObjects.UnitTests.EfCore alone, the one
-    project targeting it (issue #154): the packages target net10.0 and ask for EF Core 10.0.12 or later, and that target
-    runs the conventions, the converters and the .Value translator over EF Core 11 as well. Transitive pinning would
+    Entity Framework Core 11, for the net11.0 target of the three projects targeting it (issue #154):
+    tests/AdCodicem.ValueObjects.UnitTests.EfCore, tests/AdCodicem.ValueObjects.IntegrationTests and
+    tests/NativeAot/AdCodicem.ValueObjects.CompiledModel. The packages target net10.0 and ask for EF Core 10.0.12 or
+    later, and that target runs the conventions, the converters and the .Value translator over EF Core 11 as well, in
+    memory, against real servers and in a compiled model. Design is the version of the dotnet-ef tool
+    compiled-model.sh runs for that target. ASP.NET Core's test host moves with the shared framework the sample API runs
+    on. The SQL Server provider 11 asks for System.Security.Cryptography.Pkcs 11.0.1 or later. Transitive pinning would
     otherwise hold EF Core 11's own dependencies to the 10.0 pins above (NU1109).
   -->
   <ItemGroup Label="Entity Framework Core 11" Condition="'$(TargetFramework)' == 'net11.0'">
@@ -240,7 +244,12 @@
     <PackageVersion Update="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
     <PackageVersion Update="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
     <PackageVersion Update="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
     <PackageVersion Update="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageVersion Update="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
+    <PackageVersion Update="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageVersion Update="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <PackageVersion Update="Microsoft.Extensions.Options" Version="11.0.1" />
   </ItemGroup>
