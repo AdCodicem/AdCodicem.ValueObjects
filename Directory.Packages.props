@@ -127,11 +127,11 @@
   </ItemGroup>
 
   <ItemGroup Label="Testing">
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
     <PackageVersion Include="xunit.v3.assert" Version="4.0.4" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="NSubstitute.Analyzers.CSharp" Version="1.0.17" />
@@ -143,7 +143,7 @@
     <!-- Azurite, the storage emulator the Functions host's queue triggers run on in the integration suite, and the client
          that enqueues their messages; no package under src/ references them. -->
     <PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
-    <PackageVersion Include="Azure.Storage.Queues" Version="12.28.1" />
+    <PackageVersion Include="Azure.Storage.Queues" Version="12.28.2" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
     <!-- Pinned explicitly: Microsoft.Data.SqlClient, which the SQL Server provider brings, asks for 9.0.11, which carries
@@ -193,8 +193,8 @@
     <PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="10.11.1" />
     <!-- The formatter, the filter language and the Microsoft.Extensions.Logging provider the unit suite drives the Serilog
          package through, as an application does; no package under src/ references them. -->
-    <PackageVersion Include="Serilog.Formatting.Compact" Version="3.0.0" />
-    <PackageVersion Include="Serilog.Expressions" Version="5.0.0" />
+    <PackageVersion Include="Serilog.Formatting.Compact" Version="3.1.0" />
+    <PackageVersion Include="Serilog.Expressions" Version="5.1.1" />
     <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
     <!-- FunctionInvokingChatClient and ChatResponse<T>, which the unit suite drives the AI package through, as an
          application does, and the OpenAI adapter whose strict-mode request it captures; no package under src/ references
@@ -203,7 +203,7 @@
     <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.1" />
     <!-- Agent Framework's ChatClientAgent, which the unit suite runs the AI package's tools and response format through,
          as an application does; no package under src/ references it. -->
-    <PackageVersion Include="Microsoft.Agents.AI" Version="1.28.0" />
+    <PackageVersion Include="Microsoft.Agents.AI" Version="1.29.0" />
     <!-- The Functions application the integration suite runs in the host's container: the worker's build, and the queue
          trigger whose binding data it reads; no package under src/ references them. -->
     <PackageVersion Include="Microsoft.Azure.Functions.Worker.Sdk" Version="2.1.0" />
