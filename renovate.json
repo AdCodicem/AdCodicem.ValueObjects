@@ -5,6 +5,9 @@
     "github>AdCodicem/renovate-config",
     "github>AdCodicem/renovate-config:groups-ecosystem"
   ],
+  "constraints": {
+    "npm": "^11"
+  },
   "pip-compile": {
     "managerFilePatterns": [
       "/(^|/)\\.github/requirements/requirements\\.txt$/"

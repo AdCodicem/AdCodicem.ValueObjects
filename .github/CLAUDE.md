@@ -114,6 +114,10 @@ The runbook (one-time settings, routines, dependency updates) is `docs/maintaini
   NU1109. Keep a family that must move together in one group: a partial bump fails the restore (NU1608, #189).
 - The majors of the frameworks and of the libraries the packages are built on are disabled in `renovate.json`
   (ADR 0010), and the Roslyn minors too: never re-enable one to take an update; move it as a decision.
+- `renovate.json`'s `constraints.npm` (`^11`) keeps Renovate's npm off 12, whose `allow-remote=none` default refuses
+  the registry tarball of `npm` (a dependency of `@semantic-release/npm`, with bundled dependencies) while it rebuilds
+  the root `package-lock.json` (EALLOWREMOTE), so lock file maintenance failed there. Lift it once an npm 12 rebuilds
+  that lock: `npm install --package-lock-only` in a copy of the root without it.
 
 ## Workflows
 
