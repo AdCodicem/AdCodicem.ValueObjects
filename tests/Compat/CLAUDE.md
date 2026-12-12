@@ -16,18 +16,23 @@ dotnet test --project Swashbuckle/AdCodicem.ValueObjects.CompatTests.Swashbuckle
 
 - Invisible to the root tooling: its own `global.json` (SDK 11.0.100, `rollForward: latestFeature` and no prerelease,
   so CI and a laptop take the latest 11.0 SDK), `Directory.Build.props`, `Directory.Build.targets`,
-  `Directory.Packages.props` and `nuget.config`, in no solution. The root build, coverage and Renovate
-  (`config:recommended` ignores `tests/`) never see it; `ci.yml`'s format job (`dotnet format whitespace . --folder`) checks its `.cs` files against the root
-  `.editorconfig`. Run it from this folder, so that its own `global.json` selects the SDK.
+  `Directory.Packages.props` and `nuget.config`, in no solution. The root build and coverage never see it; `ci.yml`'s
+  format job (`dotnet format whitespace . --folder`) checks its `.cs` files against the root `.editorconfig`. Run it
+  from this folder, so that its own `global.json` selects the SDK.
+- Renovate sees it: `:ignoreModulesAndTests` skips `tests/` for every manager but NuGet. `renovate.json`'s island rule
+  titles its updates `build(deps)`, the packages the "Shipped" rule names included, since nothing here ships; a pin
+  equal to the root's moves in the root's pull request, `fix(deps)` when the root's update ships.
 - Tools that walk the repository do see it: CodeQL reads its sources (build mode `none`), and GitHub's dependency
   submission restores it from the root, which is why its project files leave themselves empty on an SDK that cannot
   target `net11.0`. The root now pins SDK 11, which can: watch the submission (`docs/maintaining.md`).
 - Transitive pinning is off, so the packages' dependency floors meet the next major as an application's would.
-- Its .NET 11 packages are bumped by hand at each servicing release; the SDK follows by itself. Npgsql's provider takes
-  EF Core `[11.0.0, 12.0.0)`, so EF Core's patches need no Npgsql release; the release candidates were pinned exactly.
-- AutoFixture, Bogus and FsCheck are pinned at the test-data packages' floors, the root `Directory.Packages.props` pins,
-  which Renovate moves without this file: bump them here in the same change, or the restore fails with NU1605. So does
-  the `xunit.v3` family: `AdCodicem.ValueObjects.Testing` takes its exact version (NU1608 otherwise).
+- Its .NET 11 packages move with Renovate's ".NET servicing" group at each servicing release; the SDK follows by itself.
+  Npgsql's provider takes EF Core `[11.0.0, 12.0.0)`, so EF Core's patches need no Npgsql release; the release
+  candidates were pinned exactly.
+- AutoFixture, Bogus and FsCheck are pinned at the test-data packages' floors, the root `Directory.Packages.props` pins:
+  keep both equal, or the restore fails with NU1605. Renovate moves them in one pull request, since they share a
+  version; a floor raised by hand moves here in the same change. So does the `xunit.v3` family:
+  `AdCodicem.ValueObjects.Testing` takes its exact version (NU1608 otherwise).
 - A root bump of a library a package depends on reaches the island through that package's floor, so a behaviour change
   that updates the unit suite updates the island's test too: HotChocolate 16.7 moved a refused variable's path to
   `extensions.inputPath`, which `GraphQLTests` missed until the move to .NET 11's release.
