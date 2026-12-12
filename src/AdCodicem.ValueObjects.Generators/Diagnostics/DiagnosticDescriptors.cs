@@ -85,10 +85,9 @@ internal static class DiagnosticDescriptors
         "Option set to an undefined enum value",
         "'{0}' sets {1} to {2}, which '{3}' does not define. Use one of its named members.");
 
-    // VO0021 is the identifier of the [Obsolete] on ValueObjectAttribute<T>.Pattern, which the compiler reports
-    // itself: no descriptor here declares it. VO0004, VO0006, VO0013, VO0014, VO0022 and VO0029 reported text options
-    // that can no longer compile (docs/adr/0011-declare-known-values-and-examples-as-typed-members.md), and are not
-    // reused.
+    // VO0004, VO0006, VO0013, VO0014, VO0022 and VO0029 reported text options that can no longer compile
+    // (docs/adr/0011-declare-known-values-and-examples-as-typed-members.md), and VO0021, VO0028, VO0034 and VO0035
+    // were the identifiers of the [Obsolete] on those options, removed in 1.0.0: none is reused.
     public static readonly DiagnosticDescriptor PatternRequiresString = Error(
         "VO0023",
         "A pattern only applies to strings",
@@ -121,8 +120,6 @@ internal static class DiagnosticDescriptors
         + "attribute: the member stays a well-known identifier of the type, "
         + "public static readonly {0} {1} = Parse(\"...\", null), for instance.");
 
-    // VO0028 is the identifier of the [Obsolete] on ValueObjectAttribute<T>.Minimum and Maximum, which the compiler
-    // reports itself: no descriptor here declares it.
     public static readonly DiagnosticDescriptor BoundHookCannotBound = Error(
         "VO0030",
         "A bound hook that cannot bound the type",
@@ -133,8 +130,6 @@ internal static class DiagnosticDescriptors
         "Declared value refused by its own type",
         "The {0} '{1}' declared on '{2}' is refused by its own type ({3}): {4}");
 
-    // VO0034 and VO0035 are the identifiers of the [Obsolete] on the constructor of [KnownValue] that takes a name and a
-    // value, and on the Example options of [ValueObject<T>] and [EntityId], which the compiler reports itself.
     public static readonly DiagnosticDescriptor InvalidKnownValueMember = Error(
         "VO0036",
         "Invalid known value member",

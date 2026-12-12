@@ -2,6 +2,13 @@
 
 Real servers through Testcontainers, and the sample API of `samples/` end to end. Needs Docker.
 
+- It targets net10.0 and net11.0: EF Core 10, the packages' floor, and EF Core 11, whose versions the conditioned
+  `Entity Framework Core 11` group of `Directory.Packages.props` sets (ASP.NET Core's test host included). The net11.0
+  target leaves out the Dapper, MongoDB and Functions tests and their fixtures (`Compile Remove` in the `.csproj`),
+  which reach no EF Core; a new test of those goes into that list. A test whose expectation EF Core 11 changes says why
+  under `#if NET11_0_OR_GREATER` (EF Core 11 leaves the no-op casts out). `heavy.yml` runs one framework at a time
+  (`--max-parallel-test-modules 1`), so that the SQL Server containers of both do not start together; each framework
+  writes its own `integration.cobertura.xml`.
 - Images: `postgres:17-alpine`, `mssql/server:2022-latest`, `mssql/server:2025-latest` (`SqlServer2025Fixture`, the only
   one that runs `REGEXP_LIKE`), `mongo:7.0`, Azurite, and `azure-functions/dotnet-isolated:4-dotnet-isolated10.0`, which
   exists for amd64 alone.

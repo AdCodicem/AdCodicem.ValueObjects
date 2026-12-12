@@ -16,10 +16,8 @@ JSON strings), `decimal`, `double`, `float`, `DateOnly`, `TimeOnly`, `DateTime`,
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `Pattern` | `string?` | none | **Removed**: setting it is a compile error (`VO0021`), and nothing reads it. Implement [`IValueObjectPatternValidator`](#a-pattern) instead. Any minor version may remove the property before 1.0.0. |
 | `MinLength`, `MaxLength` | `int` | `-1`, unconstrained | `string` only (`VO0008` otherwise). Validation, OpenAPI `minLength` / `maxLength`, and the EF Core column size. |
 | `Unicode` | `bool` | `true` | `string` only (`VO0008` otherwise). `false` stores and sends the text as non-Unicode text, `varchar` on SQL Server: the EF Core column and its parameters, and the Dapper handler's. How the text is stored, not a rule: for ASCII text, which the rules hold to ASCII, or `VO0047` warns. See [Non-Unicode text](./how-to/ef-core.md#non-unicode-text). |
-| `Minimum`, `Maximum` | `string?` | none | **Removed**: setting either is a compile error (`VO0028`), and nothing reads it. Implement [`IValueObjectMinimum<T>` and `IValueObjectMaximum<T>`](#bounds) instead. Any minor version may remove the properties before 1.0.0. |
 | `Comparison` | `StringComparison` | `Ordinal` | `string` only. Drives equality, ordering and hashing together. A value the enum does not define → `VO0020`. |
 | `ValueSet` | `ValueSetKind` | `Open` | `Closed` accepts only the [known values](#known-values), through a frozen lookup, and becomes the schema `enum`. Members of a closed set over a reference type are boxed once and shared, so the boxed paths allocate nothing. A value the enum does not define → `VO0020`. |
 | `Arithmetic` | `bool` | `false` | Numeric types only (`VO0007` otherwise). Operators and generic math; every result is validated again. |
@@ -28,7 +26,6 @@ JSON strings), `decimal`, `double`, `float`, `DateOnly`, `TimeOnly`, `DateTime`,
 | `AllowEmpty` | `bool` | `false` | `string` only. Accepts `""`; `null` is still rejected, since absence is `T?`. |
 | `AllowDefault` | `bool` | `false` | Silences `VO0010`, and `VO0032` in the code another generator writes, for a type whose zero state is meaningful. |
 | `SchemaFormat` | `string?` | the natural format of the type | OpenAPI `format`: `uuid`, `date`, `int64`, or your own such as `iban` or `email`. A `TimeSpan` has none: it is documented with the pattern of its constant form, not as an ISO 8601 `duration`. Nor do a `TimeOnly` and a `DateTime`, written without the offset RFC 3339's `time` and `date-time` require: each is documented with the pattern of the form it is written in. Set `date-time` on a `DateTime` whose normalizer guarantees a kind, such as UTC. |
-| `Example` | `string?` | none | **Removed**: setting it is a compile error (`VO0035`), and nothing reads it. Implement [`IValueObjectExample<TSelf>`](#an-example) instead. Any minor version may remove the property before 1.0.0. |
 | `Description` | `string?` | the type's XML `<summary>`, as plain text: a `<see cref>` reads as the name it refers to, a `<c>` as its text | OpenAPI description. |
 
 Declared rules, and then the pattern, run before `ValidateValue`, so a validator only ever sees values that
@@ -182,8 +179,8 @@ The hook applies to `string` value objects only: on any other underlying type it
 `VO0011`, unless the type implements another hook, which may already run it.
 
 The hook replaces the `Pattern` option, which built its `Regex` at run time with `RegexOptions.Compiled`. Native
-AOT cannot compile a regular expression at run time and interprets it instead. Setting the option is now a compile
-error, `VO0021`. To migrate, move the option's text into a `[GeneratedRegex]` with
+AOT cannot compile a regular expression at run time and interprets it instead. The option was removed in 1.0.0. To
+migrate, move the option's text into a `[GeneratedRegex]` with
 `RegexOptions.CultureInvariant` and `matchTimeoutMilliseconds: 1000`: those are the options and the timeout the
 option used, so behaviour does not change. [Moving off `Pattern`](./reference/diagnostics.md#moving-off-pattern)
 shows the change.
@@ -233,7 +230,7 @@ without its interface is `VO0011`, unless the type implements `IValueObjectValid
 it.
 
 The hooks replace the `Minimum` and `Maximum` options, whose bound was text read under a grammar of its own for each
-type. Setting either is now a compile error, `VO0028`.
+type. They were removed in 1.0.0.
 [Moving off `Minimum` and `Maximum`](./reference/diagnostics.md#moving-off-minimum-and-maximum) shows the change.
 
 ### An example
@@ -256,8 +253,8 @@ well, `public static CountryCode Example => France;`. Without the hook, a value 
 
 The hook is over the value object itself: `IValueObjectExample<Other>` is `VO0038`, since its example would be
 published nowhere. A public static `Example` property of the type written without the interface is `VO0011`. The hook
-replaces the `Example` option of `[ValueObject<T>]` and `[EntityId]`, which held the example as text: setting it is
-now a compile error, `VO0035`.
+replaces the `Example` option of `[ValueObject<T>]` and `[EntityId]`, which held the example as text, removed in
+1.0.0.
 
 ## Where a value object can be declared
 

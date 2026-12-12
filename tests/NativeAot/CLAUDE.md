@@ -9,6 +9,7 @@ stay on where they apply. How the script works is in the header of `.github/scri
 .github/scripts/native-aot.sh artifacts/native-aot-protobuf tests/NativeAot/AdCodicem.ValueObjects.NativeAot.ProtobufNet
 .github/scripts/compiled-model.sh compile   # ci.yml's build job: optimize and build, no database
 .github/scripts/compiled-model.sh jit       # heavy.yml's integration job: plus a SQL Server round trip (Docker)
+.github/scripts/compiled-model.sh jit net11.0  # the same on EF Core 11, which heavy.yml's integration job runs too
 .github/scripts/compiled-model.sh aot       # heavy.yml's native AOT job, Docker-free: published, never run
 ```
 
@@ -75,6 +76,12 @@ stay on where they apply. How the script works is in the header of `.github/scri
 - A strict context cannot track on a compiled model, so the `jit` round trip reads untracked (`UNTRACKED_READS`).
 - `dotnet-ef` is pinned in `.config/dotnet-tools.json` to the version of `Microsoft.EntityFrameworkCore.Design`:
   Renovate's `.NET servicing` group bumps them together.
+- The project targets net10.0 and net11.0 (EF Core 10 and 11, issue #154); `compiled-model.sh` takes the framework as
+  its second argument, net10.0 by default, and passes it to every `dotnet` command, which a multi-targeted project
+  needs. On net11.0 it runs the `dotnet-ef` of the version of `Microsoft.EntityFrameworkCore.Design` that target takes
+  in `Directory.Packages.props`, through `dotnet tool exec`, since a tool manifest holds one version of a tool. `aot`
+  runs on net10.0 alone: the binary is never run, so `jit net11.0` is the run that checks EF Core 11. Both `jit` runs
+  write `artifacts/compiled-model/jit/`, one after the other.
 - Transitive pinning is off, since Design depends on a later Roslyn than the generator's pin: the project therefore
   references `System.Security.Cryptography.Pkcs` itself, the pin raising it above the vulnerable version SqlClient asks for.
 - EF Core 10's query precompilation accepts, and `Program.cs` is written around it: the context held in a local, over

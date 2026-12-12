@@ -8,8 +8,8 @@ description: Every VO diagnostic the generator and the analyzers report, what it
 # Diagnostics
 
 Every rule the generator, the analyzers and the compiler enforce. `VO0008`, `VO0011`, `VO0025`, `VO0026`, `VO0033`,
-`VO0042`, `VO0044`, `VO0045`, `VO0046` and `VO0047` are warnings; every other one is an error. There is no `VO0012`, and `VO0004`, `VO0006`, `VO0013`, `VO0014`, `VO0022`,
-`VO0029` and `VO0048` are [retired](#retired-diagnostics).
+`VO0042`, `VO0044`, `VO0045`, `VO0046` and `VO0047` are warnings; every other one is an error. There is no `VO0012`, and `VO0004`, `VO0006`, `VO0013`, `VO0014`, `VO0021`,
+`VO0022`, `VO0028`, `VO0029`, `VO0034`, `VO0035` and `VO0048` are [retired](#retired-diagnostics).
 
 | Id | Meaning | Fix |
 | --- | --- | --- |
@@ -28,19 +28,15 @@ Every rule the generator, the analyzers and the compiler enforce. `VO0008`, `VO0
 | `VO0018` | Both `[EntityId]` and `[ValueObject<T>]` on one type. | Each generates a whole implementation; keep the one that describes the type. |
 | `VO0019` | The generated code cannot reopen, reach or name the type. | Nothing is generated for the type, and the message says which rule it broke and what to do. The generated code reopens the type in a file of its own, so neither it nor a type around it can be `file`-local. It reaches a `private`, `protected` or `private protected` type through a step nested in each type around it, called by name, so no such type can sit inside a generic type: make it `internal` or `public`, or move it out. An `[EntityId]` takes no type parameters and sits in no generic type, since its prefix names one type, which every construction would claim. The generated code names the types around the value object through their type parameters, from inside it, and from inside the converters it nests in it, so a nested type, declared or inherited, or a type parameter of the same name between them is refused, and so is a type parameter named after a nested type of `TypeConverter`, and it writes members on the type, so neither the type nor one of its type parameters can take the name of one of them: `Value`, `Schema`, `Create`, `Known`, `Parse`, `op_Equality` and the other names [generated members](./generated-members.md) lists, `Zero` with `Arithmetic`, `Prefix` or `New` on an `[EntityId]`. Its statements name the type of every local and discard nothing, so `var` and `_` are names like any other. [Where a value object can be declared](../authoring-guide.md#where-a-value-object-can-be-declared) lists what is supported. |
 | `VO0020` | `Comparison`, `ValueSet` or `Granularity` holds a value its enum does not define, such as `(StringComparison)42`. | Use one of the enum's named members. Nothing is generated for the type until then, rather than a default nobody chose. |
-| `VO0021` | The `Pattern` option of `[ValueObject<T>]`, an error the compiler reports. | Implement `IValueObjectPatternValidator` with `[GeneratedRegex("X", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)] public static partial Regex Pattern { get; }` and remove `Pattern = "X"`. Nothing reads the option, and any minor version may remove it before 1.0.0. [Moving off `Pattern`](#moving-off-pattern) shows the change. |
 | `VO0023` | `IValueObjectPatternValidator` on a value object whose underlying type is not `string`. | A pattern only applies to text, so it would never run. Remove the interface, and validate a number or a date in `IValueObjectValidator<T>`. |
 | `VO0024` | `IValueObjectPatternValidator` on an `[EntityId]`. | `[EntityId]` validates its format itself and publishes its own OpenAPI pattern. Remove the interface, or drop `[EntityId]` and declare an ordinary value object. Nothing is generated for the type until then. |
 | `VO0025` | The `[GeneratedRegex]` behind `Pattern` sets `IgnoreCase`, `Multiline`, `Singleline` or `IgnorePatternWhitespace` (warning). | The OpenAPI `pattern` is the text of the regular expression, which carries no option, so clients would check values differently. Write the rule into the pattern itself: `[A-Za-z]` rather than `IgnoreCase`. |
 | `VO0026` | The `[GeneratedRegex]` behind `Pattern` sets no `matchTimeoutMilliseconds` (warning). | Set one, such as `matchTimeoutMilliseconds: 1000`. Without it, a pathological input holds a request thread for as long as the match runs. |
 | `VO0027` | `[KnownValue]` on a member of an `[EntityId]`. | An identifier is minted, not chosen from a set, and `[EntityId]` generates no known values: the attribute would be read by no one. Remove it: the member stays a well-known identifier of the type, `public static readonly AccountId System = Parse("acc_…", null);`. The identifier still generates. |
-| `VO0028` | The `Minimum` or `Maximum` option of `[ValueObject<T>]`, an error the compiler reports. | Implement `IValueObjectMinimum<T>` with `public static T Minimum => …;`, or `IValueObjectMaximum<T>` with `Maximum`, and remove `Minimum = "…"`. The bound is a value of the underlying type, which the compiler checks. Nothing reads the options, and any minor version may remove them before 1.0.0. [Moving off `Minimum` and `Maximum`](#moving-off-minimum-and-maximum) shows the change. |
 | `VO0030` | `IValueObjectMinimum<T>` or `IValueObjectMaximum<T>` that cannot bound the type. | A `string`, a `Guid`, a `bool` and an `[EntityId]` take no bound, and a hook over another type than the underlying one, `IValueObjectMinimum<int>` on a `[ValueObject<long>]`, would never be checked. Constrain a string with `MinLength`, `MaxLength` or `IValueObjectPatternValidator`; check a `Guid` or a `bool` in `IValueObjectValidator<T>`, or remove the hook; an identifier's format is fixed, and anything more goes in `IValueObjectValidator<T>`. Otherwise implement the hook over the underlying type itself. The type still generates, without the bound. |
 | `VO0031` | The example or a known value declared on the type is one its own rules refuse. | Fix the value, or the rule. The example is the OpenAPI example, which generated clients, mock servers and readers take at its word, and a refused known value throws from the type initializer, which the registration of the assembly runs as it loads: the application would not start. The message names the value, then the code and the message of the rule it breaks, as the type would answer at run time. The generator checks a value the compiler evaluates to a constant, `Known("FR")` or an example whose getter returns `Create(42)`, against what it can evaluate on its own: `MinLength`, `MaxLength`, and an empty string without `AllowEmpty`; a bound returned as a constant, `public static int Maximum => 100;` written as a getter, an explicit implementation or a constant field alike; and, for the example, a closed value set, compared under the type's `Comparison`, except under the current culture, which is the application's. What runs only at run time is left to the [contract kit](../how-to/test-value-objects.md#what-it-checks), which checks the example and every known value: a value the compiler does not evaluate, such as `new DateOnly(2024, 1, 31)`, a pattern, a validator, a bound computed by its hook or initialized as a property, a type with a normalization hook, which may turn a refused value into an accepted one, and an `[EntityId]`. |
 | `VO0032` | A value object or entity identifier created uninitialized, `default(T)` or `new T()`, in code another source generator wrote: Riok.Mapperly, the configuration binding generator, or a tool you list. | It is reported in the generated file, which cannot be edited, so the fix is on your side: give Mapperly a method that calls `Create`, keep the underlying type in an options class the binding generator binds, or `AllowDefault = true` when the zero state is meaningful. [A value object another generator creates](#a-value-object-another-generator-creates) shows each fix, and how to add a generator to the list through a `.globalconfig`. |
 | `VO0033` | A value object or entity identifier whose own declaration lists no interface bringing `IParsable<TSelf>`, in a project where the Request Delegate Generator runs (`PublishAot`, `PublishTrimmed` or `EnableRequestDelegateGenerator`) and that references ASP.NET Core's endpoint routing. | The RDG cannot see the `IParsable<T>` the generator adds, so a minimal API would bind the value object from the request body: a route value gets a 400, and a query value is bound to `null`. List the contract on the declaration, `public readonly partial struct Sku : IValueObject<Sku, string>;`, which the code fix does: `INumericValueObject<TSelf, TValue>` for an arithmetic value object, `IEntityId<TSelf>` for an identifier. Or declare the value object in another project. [The Request Delegate Generator](../how-to/aspnet-core.md#the-request-delegate-generator) has the details. |
-| `VO0034` | `[KnownValue("France", "FR")]` on the type, the form that took a name and a value written as text, an error the compiler reports. | Declare each known value as a member of the type, `[KnownValue] public static readonly CountryCode France = Known("FR");`, keeping `Description` on the attribute. The code fix does it, writing the value as an expression of the underlying type, `new Guid("…")`, `19.99m` or `new DateOnly(2024, 1, 31)`, and fixes every one in a document, a project or the solution at once. Nothing reads the form, and any minor version may remove it before 1.0.0. [Moving off known values written as text](#moving-off-known-values-written-as-text) shows the change. |
-| `VO0035` | The `Example` option of `[ValueObject<T>]` or `[EntityId]`, an error the compiler reports. | Implement `IValueObjectExample<TSelf>` with `public static Percentage Example => Create(42);`, or return a known value. Nothing reads the option, and any minor version may remove it before 1.0.0. Without the hook, a value object publishes no example, and an identifier one of the right shape, derived from its prefix. |
 | `VO0036` | A member marked `[KnownValue]` that cannot be a known value. The message names the rule it breaks: it is not static; it can be written, a field that is not `readonly` or a property with a setter; it is of another type than the value object, `CountryCode?` included; or it is not initialized through `Known(...)` with the value as its one argument, which leaves out a property with a body. | Declare it as `public static readonly CountryCode France = Known("FR");`, or as `public static CountryCode France { get; } = Known("FR");`, of any accessibility. The type still generates, from its other known values. |
 | `VO0037` | `Known` called anywhere but in the initializer of a member marked `[KnownValue]`. | `Known` applies every rule of the type but membership, which a known value satisfies by declaration: anywhere else it would create a value a closed set refuses. Mark the member `[KnownValue]`, or create the value through `Create` or `TryCreate`. |
 | `VO0038` | `IValueObjectExample<T>` over another type than the value object itself. | The example would be published nowhere: implement `IValueObjectExample<TSelf>`, `Percentage : IValueObjectExample<Percentage>`. The type still generates, without an example. |
@@ -62,8 +58,8 @@ renamed to `NormalizeValue`, `ValidateValue`, `TryFormatValue` and `FormatValue`
 ## Moving off `Pattern`
 
 The `Pattern` option of `[ValueObject<T>]` built its `Regex` at run time with `RegexOptions.Compiled`, which native
-AOT cannot honour, so there the expression was interpreted. Nothing reads it any more: the compiler reports each use
-as `VO0021`, an error, and any minor version may remove the option before 1.0.0.
+AOT cannot honour, so there the expression was interpreted. It was removed in 1.0.0; the last 0.x versions report
+each use as `VO0021`, an error.
 
 A value object declared with the option:
 
@@ -97,8 +93,8 @@ as it was, and add the `using`: `System.Text.RegularExpressions` is not among th
 The `Minimum` and `Maximum` options of `[ValueObject<T>]` held a bound as text, read under a grammar of its own for
 each underlying type — no white space, no exponent on a `decimal`, an offset on a `DateTimeOffset` but never on a
 `DateTime` — which the compiler knew nothing of, so a mistake surfaced as a diagnostic of the generator rather than
-as a type error, and a bound computed from anything was out of reach. Nothing reads them any more: the compiler
-reports each use as `VO0028`, an error, and any minor version may remove the options before 1.0.0.
+as a type error, and a bound computed from anything was out of reach. They were removed in 1.0.0; the last 0.x
+versions report each use as `VO0028`, an error.
 
 A value object declared with the options:
 
@@ -137,8 +133,8 @@ would be checked against the default of the type.
 ## Moving off known values written as text
 
 A known value was declared on the type, its name and its value given to `[KnownValue]` as constants, and the value of a
-`Guid`, a `decimal` or a date written as text the generator parsed. Nothing reads that form any more: the compiler
-reports each use as `VO0034`, an error, and any minor version may remove it before 1.0.0.
+`Guid`, a `decimal` or a date written as text the generator parsed. That form was removed in 1.0.0; the last 0.x
+versions report each use as `VO0034`, an error.
 
 A value object declared with it:
 
@@ -163,16 +159,15 @@ public readonly partial struct VatRate
 }
 ```
 
-The code fix of `VO0034` writes that change, the value as an expression of the underlying type, and fixes every
-attribute of a document, a project or the solution at once. The known values keep their names, their order, their
+On 0.x, the code fix of `VO0034` writes that change, the value as an expression of the underlying type, and fixes
+every attribute of a document, a project or the solution at once: run it before moving to 1.0.0, which has no fix. The known values keep their names, their order, their
 descriptions and their place in the schema. They were properties, and are now the fields the fix writes: code that
 reads `VatRate.Standard` compiles as before, and a reflection over the type's properties no longer finds them.
 
 ## An example as an instance of the type
 
-The `Example` option of `[ValueObject<T>]` and `[EntityId]` held the OpenAPI example as text the type parsed. Nothing
-reads it any more: the compiler reports each use as `VO0035`, an error, and any minor version may remove it before
-1.0.0. Declare the example through `IValueObjectExample<TSelf>`, which the type's own rules create:
+The `Example` option of `[ValueObject<T>]` and `[EntityId]` held the OpenAPI example as text the type parsed. It was
+removed in 1.0.0; the last 0.x versions report each use as `VO0035`, an error. Declare the example through `IValueObjectExample<TSelf>`, which the type's own rules create:
 
 ```csharp
 [ValueObject<int>]
@@ -189,7 +184,8 @@ object publishes no example, and an `[EntityId]` one of the right shape, derived
 
 ## Retired diagnostics
 
-The first six reported attribute options written as text, which no longer compile. `VO0048` was retired with
+The first six reported attribute options written as text, which no longer compile; the next four were the compile
+errors of those options, removed in 1.0.0. `VO0048` was retired with
 the Marten package ([ADR 0015](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/docs/adr/0015-retire-six-satellites.md)).
 Their identifiers are not reused.
 
@@ -201,6 +197,10 @@ Their identifiers are not reused.
 | `VO0014` | An invalid regular expression in the `Pattern` option. |
 | `VO0022` | The `Pattern` option beside `IValueObjectPatternValidator`. |
 | `VO0029` | The `Minimum` or `Maximum` option beside its hook. |
+| `VO0021` | The `Pattern` option, a compile error until 1.0.0 removed it. |
+| `VO0028` | The `Minimum` or `Maximum` option, a compile error until 1.0.0 removed them. |
+| `VO0034` | `[KnownValue("France", "FR")]` on the type, a compile error with a code fix until 1.0.0 removed it. |
+| `VO0035` | The `Example` option of `[ValueObject<T>]` or `[EntityId]`, a compile error until 1.0.0 removed it. |
 | `VO0048` | A public field or property of a Marten compiled query holding a value object, which Marten binds as no parameter. |
 
 ## A value object another generator creates
