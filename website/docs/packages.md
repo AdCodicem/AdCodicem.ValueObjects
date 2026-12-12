@@ -58,7 +58,7 @@ next major is supported by these same packages, never by a package per framework
 | `AdCodicem.ValueObjects` | `net10.0` | the .NET 10 SDK | the .NET 11 SDK, whose compiler runs the generator |
 | `AdCodicem.ValueObjects.Abstractions` | `net10.0` | .NET 10 | .NET 11 |
 | `AdCodicem.ValueObjects.Json` | `net10.0` | .NET 10, source generation included | .NET 11, source generation included |
-| `AdCodicem.ValueObjects.EntityFrameworkCore` | `net10.0` | EF Core 10, on SQLite, PostgreSQL and SQL Server | EF Core 11, on SQLite, PostgreSQL and SQL Server |
+| `AdCodicem.ValueObjects.EntityFrameworkCore` | `net10.0` | EF Core 10 and 11, on SQLite, PostgreSQL and SQL Server | EF Core 11, on SQLite, PostgreSQL and SQL Server |
 | `AdCodicem.ValueObjects.AspNetCore` | `net10.0` | ASP.NET Core 10 | ASP.NET Core 11 |
 | `AdCodicem.ValueObjects.AspNetCore.Http` | `net10.0` | ASP.NET Core 10, reflection-based binding, the Request Delegate Generator and native AOT | ASP.NET Core 11 |
 | `AdCodicem.ValueObjects.AspNetCore.NewtonsoftJson` | `net10.0` | ASP.NET Core 10, with `Microsoft.AspNetCore.Mvc.NewtonsoftJson` 10 | ASP.NET Core 11, with `Microsoft.AspNetCore.Mvc.NewtonsoftJson` 11 |
@@ -80,7 +80,7 @@ next major is supported by these same packages, never by a package per framework
 | `AdCodicem.ValueObjects.AzureFunctions` | `net10.0` | Microsoft.Azure.Functions.Worker 2.52, in the Functions host's `dotnet-isolated` 10.0 image | Worker 2.52 on .NET 11 |
 | `AdCodicem.ValueObjects.AzureFunctions.AspNetCore` | `net10.0` | the Functions ASP.NET Core integration 2.1, in the Functions host's `dotnet-isolated` 10.0 image | the integration 2.1 beside ASP.NET Core 11 |
 | `AdCodicem.ValueObjects.Identifiers` | `net10.0` | .NET 10 | .NET 11 |
-| `AdCodicem.ValueObjects.Identifiers.EntityFrameworkCore` | `net10.0` | EF Core 10, on PostgreSQL and SQL Server | EF Core 11, on SQLite, PostgreSQL and SQL Server |
+| `AdCodicem.ValueObjects.Identifiers.EntityFrameworkCore` | `net10.0` | EF Core 10 and 11, on PostgreSQL and SQL Server | EF Core 11, on SQLite, PostgreSQL and SQL Server |
 | `AdCodicem.ValueObjects.Identifiers.MongoDB` | `net10.0` | MongoDB.Driver 3.12, on MongoDB 7.0² | MongoDB.Driver 3.12 on .NET 11, on MongoDB 7.0² |
 | `AdCodicem.ValueObjects.Testing` | `net10.0` | xUnit v3 4 | xUnit v3 4 on .NET 11 |
 | `AdCodicem.ValueObjects.Testing.Data` | `net10.0` | .NET 10 | .NET 11 |
@@ -99,14 +99,14 @@ packages ran against MongoDB 8 until then.
 
 ## Versioning
 
-The packages follow semantic versioning from 1.0.0 on: from then, only a major version breaks the public API or
-removes a member. Before 1.0.0, the version is `0.<minor>.<patch>`, and a minor version may break part of the public
-API, or deprecate or remove part of it, without waiting for a major: read the
-[changelog](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/CHANGELOG.md) before taking a new minor. A
-patch never breaks anything, before 1.0.0 or after. A member deprecated rather than removed outright is reported by
-the compiler wherever it is used, with a diagnostic naming its replacement. A member that is read by nothing any more
-stays a while as a compile error that says what replaces it (`VO0021`, `VO0028`, `VO0034`, `VO0035`), and any minor
-version may then remove it.
+The packages follow semantic versioning from 1.0.0 on: only a major version breaks the public API or removes a
+member, a minor version adds to it, and a patch never breaks anything. A member deprecated rather than removed outright
+is reported by the compiler wherever it is used, with a diagnostic naming its replacement, and only a major version
+removes it; one that is read by nothing any more stays a compile error that says what replaces it until then. The
+`0.<minor>.<patch>` versions before 1.0.0 let a minor version break, deprecate or remove part of the public API, and
+1.0.0 removes the options 0.x deprecated (`VO0021`, `VO0028`, `VO0034`, `VO0035`): move off them on the last 0.x,
+whose compile errors name each replacement, and read the
+[changelog](https://github.com/AdCodicem/AdCodicem.ValueObjects/blob/main/CHANGELOG.md) before moving to 1.0.0.
 
 ## Trying a preview
 

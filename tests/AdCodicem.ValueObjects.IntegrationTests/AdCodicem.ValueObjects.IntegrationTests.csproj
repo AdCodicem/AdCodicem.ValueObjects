@@ -4,6 +4,20 @@
     <RootNamespace>AdCodicem.ValueObjects.IntegrationTests</RootNamespace>
   </PropertyGroup>
 
+  <!-- EF Core 10, the packages' floor, and EF Core 11 (issue #154), whose versions Directory.Packages.props sets for the
+       net11.0 target. Directory.Build.props sets one target for every project, cleared here. -->
+  <PropertyGroup>
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+  </PropertyGroup>
+
+  <!-- The net11.0 target runs the tests that go through Entity Framework Core alone: Dapper, MongoDB and the Functions
+       host reach none of it, and the compatibility island (tests/Compat) runs them on .NET 11. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <Compile Remove="DapperTests.cs;MongoDbTests.cs;MongoDbValidatorTests.cs;FunctionsTests.cs;FunctionsQueueTests.cs" />
+    <Compile Remove="Fixtures\MongoDbFixture.cs;Fixtures\FunctionsHostFixture.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\samples\AdCodicem.ValueObjects.Sample.Api\AdCodicem.ValueObjects.Sample.Api.csproj" />
     <ProjectReference Include="..\..\src\AdCodicem.ValueObjects.EntityFrameworkCore\AdCodicem.ValueObjects.EntityFrameworkCore.csproj" />

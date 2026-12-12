@@ -118,7 +118,8 @@ Four suites, each with a distinct job:
   and its code, a `[FromBody]` one included, in the request's language, a failure no value object explains keeping the
   host's 500, the middleware registered before the integration keeping it too, with its warning, and a queue message's
   binding data bound beside the message its binding reads. These need a Docker daemon: Testcontainers starts the engines
-  and the host for the run.
+  and the host for the run. The tests going through Entity Framework Core run twice, on EF Core 10, the packages'
+  floor, and on EF Core 11, as the `EfCore` project of the unit suite does.
 - **RdgTests** — minimal API endpoints whose binding the Request Delegate Generator writes, as it does in every
   build under `PublishAot` or `PublishTrimmed`, over value objects declared in the endpoints' own project: the case
   [the Request Delegate Generator](./how-to/aspnet-core.md#the-request-delegate-generator) cannot see the
@@ -172,7 +173,8 @@ The second holds an Entity Framework Core context mapping every value object the
 optional, a generic one, an identifier as the key and collections of them, `Guid` and `int` keys it generates and a
 `Guid` key it refuses to add unset, beside a strict context, both filtering on `.Value` and adding the CHECK
 constraints from the rules. `dotnet ef dbcontext optimize` writes its compiled model on every pull request, which
-the project then builds on; with the heavy jobs, the integration job takes it on a round trip through SQL Server, whose
+the project then builds on; with the heavy jobs, the integration job takes it on a round trip through SQL Server, on
+EF Core 10 and again on EF Core 11, whose
 tables `EnsureCreated` creates with the constraints, a row SQL writes breaking a rule refused with the rule's code, and
 the native AOT job writes the model for native AOT, with its queries precompiled, and publishes it.
 [Compiled models](./how-to/ef-core.md#compiled-models) says what holds there.

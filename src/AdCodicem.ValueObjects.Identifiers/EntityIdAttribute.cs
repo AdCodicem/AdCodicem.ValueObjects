@@ -73,19 +73,4 @@ public sealed class EntityIdAttribute : Attribute
     /// </summary>
     /// <remarks>Defaults to the XML documentation summary of the declaring type when it has one.</remarks>
     public string? Description { get; set; }
-
-    /// <summary>
-    /// Was an example value surfaced in the OpenAPI schema, written as text. Removed: implement
-    /// <see cref="IValueObjectExample{TSelf}"/> instead.
-    /// </summary>
-    /// <remarks>
-    /// Setting it is <c>VO0035</c>, a compile error, and nothing reads it. Without the hook, the schema publishes an
-    /// identifier of the right shape, built from the profile. Any minor version may remove it before 1.0.0.
-    /// </remarks>
-    [Obsolete(
-        "Implement IValueObjectExample<TSelf> with a static Example property of the identifier's type instead. Example "
-        + "is no longer read, and any minor version may remove it before 1.0.0.",
-        error: true,
-        DiagnosticId = "VO0035")]
-    public string? Example { get; set; }
 }
