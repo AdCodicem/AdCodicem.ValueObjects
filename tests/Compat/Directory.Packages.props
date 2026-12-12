@@ -87,7 +87,7 @@
     <!-- The gRPC servers and client the protobuf-net and gRPC packages plug into, at their current stables: one line for
          every runtime, the next major's included. -->
     <PackageVersion Include="protobuf-net.Grpc.AspNetCore" Version="1.3.14" />
-    <PackageVersion Include="Grpc.AspNetCore" Version="2.84.0" />
+    <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
   </ItemGroup>
 
 </Project>
