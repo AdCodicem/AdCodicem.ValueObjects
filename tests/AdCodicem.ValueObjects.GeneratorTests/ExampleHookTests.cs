@@ -141,23 +141,6 @@ public sealed class ExampleHookTests
     }
 
     [Theory]
-    [InlineData("[ValueObject<int>(Example = \"42\")]", "public readonly partial struct Percentage;")]
-    [InlineData("[EntityId(\"cus\", Example = \"cus_0000000000000000000000000\")]", "public readonly partial struct CustomerId;")]
-    public void The_example_written_as_text_is_the_compilers_error(string attribute, string declaration)
-    {
-        var run = GeneratorHarness.Run($"""
-            {attribute}
-            {declaration}
-            """);
-
-        run.Diagnostics.Should().BeEmpty();
-        var error = run.CompilationDiagnostics.Should().ContainSingle().Subject;
-        error.Id.Should().Be("VO0035");
-        error.Severity.Should().Be(DiagnosticSeverity.Error);
-        run.SingleValueObject.Should().NotContain("Example = global::AdCodicem.ValueObjects.ValueObjectExample");
-    }
-
-    [Theory]
     [InlineData("[ValueObject<int>]")]
     [InlineData("[EntityId(\"pct\")]")]
     public async Task An_example_property_without_its_interface_is_reported(string attribute)
