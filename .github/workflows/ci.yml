@@ -152,16 +152,19 @@ jobs:
       # An assembly no test loads is absent from a report rather than at 0 %, and
       # Codecov then leaves its lines out of the project's figure. Every project
       # of the family, in the report of its tests, after the report is kept, so
-      # that it still reaches Codecov when this step fails.
+      # that it still reaches Codecov when this step fails. A project targeting
+      # several frameworks writes one report per framework, each checked.
       - name: Every package of the family is measured
         run: |
           set -euo pipefail
-          mapfile -t reports < <(find . -name "unit.$FAMILY.cobertura.xml" -not -path '*/In/*')
-          if (( ${#reports[@]} != 1 )); then
-            echo "::error::Expected one unit.$FAMILY.cobertura.xml, found ${#reports[@]}." >&2
+          mapfile -t reports < <(find . -name "unit.$FAMILY.cobertura.xml" -not -path '*/In/*' | LC_ALL=C sort)
+          if (( ${#reports[@]} == 0 )); then
+            echo "::error::Expected a unit.$FAMILY.cobertura.xml, found none." >&2
             exit 1
           fi
-          .github/scripts/coverage-modules.sh "${reports[0]}" "$FAMILY"
+          for report in "${reports[@]}"; do
+            .github/scripts/coverage-modules.sh "$report" "$FAMILY"
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -370,8 +373,13 @@ jobs:
           esac
           # The reports themselves, not the copies --report-trx attached under TestResults/<run>/In/.
           mapfile -t reports < <(find "$REPORTS" -name "$name" -not -path '*/In/*' | LC_ALL=C sort)
-          if (( ${#reports[@]} != expected )); then
-            echo "::error::Expected $expected report(s) $name for the $FLAG flag, found ${#reports[@]}: a job of the run kept none." >&2
+          # One name per job: a family whose project targets several frameworks keeps one report per framework.
+          kept=0
+          if (( ${#reports[@]} > 0 )); then
+            kept="$(printf '%s\n' "${reports[@]##*/}" | sort -u | wc -l)"
+          fi
+          if (( kept != expected )); then
+            echo "::error::Expected $expected report name(s) $name for the $FLAG flag, found $kept: a job of the run kept none." >&2
             exit 1
           fi
           echo "files=$(IFS=,; echo "${reports[*]}")" >> "$GITHUB_OUTPUT"

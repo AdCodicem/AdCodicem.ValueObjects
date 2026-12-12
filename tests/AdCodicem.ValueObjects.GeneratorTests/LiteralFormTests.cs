@@ -9,11 +9,10 @@ namespace AdCodicem.ValueObjects.GeneratorTests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The generator reads no value as text any more (docs/adr/0011-declare-known-values-and-examples-as-typed-members.md):
-/// the code fix of <c>VO0034</c> reads this form, to rewrite a known value declared on the type as the expression of its
-/// type a member takes, until the constructor taking text is removed. A form is strict on purpose: no white space around
-/// it, no culture, no time zone, and nothing a parser would fill in from the machine running the compiler, such as
-/// today's date for a time written alone. Text in any other form is left as it was written.
+/// The generator reads no value written as text any more (docs/adr/0011-declare-known-values-and-examples-as-typed-members.md):
+/// it reads a constant through its invariant text, in this form. A form is strict on purpose: no white space around it,
+/// no culture, no time zone, and nothing a parser would fill in from the machine running the compiler, such as today's
+/// date for a time written alone. Text in any other form is left as it was written.
 /// </para>
 /// <para>
 /// A string, a Guid and a bool keep the forms they always read.

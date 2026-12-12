@@ -184,6 +184,13 @@ The draft's assets are the files semantic-release attached from the pack job's c
 signs as `release.yml`, so the release reads like any other. It refuses a tag whose release is published already, and
 one with no release at all, which the procedure above creates by hand.
 
+After a stable release, move every rule of `src/AdCodicem.ValueObjects.Generators/AnalyzerReleases.Unshipped.md` into
+a `## Release <version>` section at the end of `AnalyzerReleases.Shipped.md`, under `### New Rules`, `### Changed
+Rules` or `### Removed Rules` as the release did, leaving the unshipped file its two comment lines. The release
+tracking analyzer then asks for a `### Changed Rules` entry when a shipped rule changes severity or category, and the
+shipped file records which version brought each identifier. Neither file is a package input, so the `chore` commit
+publishes no preview.
+
 The GitHub Release ends with a table linking each package to its version page on nuget.org, and carries the
 `.nupkg` and `.snupkg` files as assets, signed by a SLSA build provenance attestation that the **attest
 provenance** job adds (`AdCodicem.ValueObjects.<version>.sigstore.json`). Its subjects are the packages and every

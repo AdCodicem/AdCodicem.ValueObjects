@@ -43,8 +43,10 @@ Targets `netstandard2.0`, ships inside the `AdCodicem.ValueObjects` package (not
 - `VO0033` reads `EnableRequestDelegateGenerator` and `VO0042` reads `PublishAot` through the `CompilerVisibleProperty`
   items of `src/AdCodicem.ValueObjects/build/AdCodicem.ValueObjects.props`. NuGet imports them into a consumer; a project
   referencing the generator by project must `<Import>` that file itself, as RdgTests does, or the analyzer sees nothing.
-- `KnownValueMemberCodeFixProvider` (`src/AdCodicem.ValueObjects.CodeFixes`) rewrites the obsolete `[KnownValue]` constructor taking a name and a
-  value (`VO0034`).
+- `DeclarationCodeFixProvider` fixes diagnostics the generator reports (`VO0001`, `VO0002`, `VO0009`), located by a
+  path and a span rather than a tree; GeneratorTests drive it through `GeneratorHarness.FixGeneratorDiagnosticsAsync`.
+  `VO0009` comes only once `ValidateDeclaration` accepts the type itself. `DeclareHookCodeFixProvider` (`VO0011`) reads
+  the hook from the member, so a hook added to the analyzer needs a case there too.
 - A satellite API an analyzer names in a string is checked against the satellite in its family's project of the unit
   suite, since nothing else compiles the string against the satellite: rename both in one pull request. Serialization's
   `SerializerContractDiagnosticTests` runs `VO0043` over the real protobuf-net, MessagePack and Newtonsoft.Json.
@@ -58,7 +60,9 @@ Targets `netstandard2.0`, ships inside the `AdCodicem.ValueObjects` package (not
   references included, whatever `ExcludeAssets` says: its `buildTransitive` props set
   `DisableMicrosoftExtensionsLoggingSourceGenerator`, and its Microsoft.Gen.Logging analyzer takes over.
 - The analyzer's `LoggedProperties` and `Expandable` follow Microsoft.Gen.Logging 10.11.0, read from its assembly, and
-  `GeneratorTests/LoggingGeneratorAssumptionsTests.cs` pins each behaviour. Gen.Logging:
+  `GeneratorTests/LoggingGeneratorAssumptionsTests.cs` pins each behaviour. Reported as dotnet/extensions#7855 (a type's
+  classification), #7856 (expansion and `Transitive`), #7857 (CS7036) and #7858 (a stack overflow on `Transitive`):
+  when one is fixed, the matching assumption test fails first. Gen.Logging:
   - reads a classification on a parameter or a property only, never on the type of a value it logs whole;
   - passes a value object of the same project as its `ToString()`, and expands one of another assembly, or written by
     hand, into its public properties under `[LogProperties]`, which then carry the type's classification alone;
