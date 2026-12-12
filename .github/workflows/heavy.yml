@@ -141,7 +141,11 @@ jobs:
   # Azurite, which run the Functions application the build writes for the
   # worker's bindings. Then the compiled model that `dotnet ef dbcontext
   # optimize` writes, taken on a round trip through SQL Server; ci.yml's build
-  # job compiles the same model on a pull request reaching EF Core or it.
+  # job compiles the same model on a pull request reaching EF Core or it. The
+  # suite and the round trip run on EF Core 10, the packages' floor, then on
+  # EF Core 11 (net11.0), the suite there for its Entity Framework Core tests
+  # alone (issue #154); one framework at a time, so that the containers of
+  # one run do not start beside the other's.
   integration:
     name: integration tests
     runs-on: ubuntu-latest
@@ -168,11 +172,12 @@ jobs:
       - name: Build
         run: dotnet build tests/AdCodicem.ValueObjects.IntegrationTests -c Release
 
+      # One report per framework, each under its own output folder.
       - name: Integration tests
         id: integration
         run: >-
           dotnet test --project tests/AdCodicem.ValueObjects.IntegrationTests
-          --no-build -c Release
+          --no-build -c Release --max-parallel-test-modules 1
           --report-trx --report-trx-filename integration.trx
           --coverage --coverage-output-format cobertura --coverage-output integration.cobertura.xml
 
@@ -180,6 +185,10 @@ jobs:
       - name: Compiled model
         if: success() || failure()
         run: .github/scripts/compiled-model.sh jit
+
+      - name: Compiled model on EF Core 11
+        if: success() || failure()
+        run: .github/scripts/compiled-model.sh jit net11.0
 
       # On main, and on every pull request, whose ci.yml asks for it, beside the
       # reports ci.yml's coverage job uploads for the same commit, under the
