@@ -33,9 +33,11 @@ dotnet test --project Swashbuckle/AdCodicem.ValueObjects.CompatTests.Swashbuckle
   keep both equal, or the restore fails with NU1605. Renovate moves them in one pull request, since they share a
   version; a floor raised by hand moves here in the same change. So does the `xunit.v3` family:
   `AdCodicem.ValueObjects.Testing` takes its exact version (NU1608 otherwise).
-- A root bump of a library a package depends on reaches the island through that package's floor, so a behaviour change
-  that updates the unit suite updates the island's test too: HotChocolate 16.7 moved a refused variable's path to
-  `extensions.inputPath`, which `GraphQLTests` missed until the move to .NET 11's release.
+- A behaviour change that updates the unit suite updates the island's test in the same pull request, since no pull
+  request runs the island and the next preview fails on it: a package's own change (`TryApplyTo` stopping at the first
+  failed operation, which `NewtonsoftMvcTests` missed until the preview), or a root bump of a library a package depends
+  on, which reaches the island through that package's floor (HotChocolate 16.7 moved a refused variable's path to
+  `extensions.inputPath`, which `GraphQLTests` missed until the move to .NET 11's release).
 - `Swashbuckle/` is a second project, excluded from the main one's sources (`DefaultItemExcludes`): Swashbuckle 10 fails
   on the `Microsoft.OpenApi` 3 that `Microsoft.AspNetCore.OpenApi` 11 brings. `compat (.NET 11)` runs both, against the
   packages `heavy.yml`'s caller packed or, on `main` and on dispatch, the ones the job packs itself; documents are
