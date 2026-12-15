@@ -145,11 +145,11 @@ public sealed class NewtonsoftMvcTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A refused JSON Patch document is answered with each error under the path of its operation and the code of the
-    /// rule a value broke, a removal of a value object that cannot be null included.
+    /// A refused JSON Patch document stops at its first error, answered under the path of its operation with the code of
+    /// the rule its value broke; the operations after it are not applied, so report nothing.
     /// </summary>
     [Fact]
-    public async Task A_refused_patch_document_is_answered_under_the_paths_of_its_operations_with_their_codes()
+    public async Task A_refused_patch_document_is_answered_with_its_first_error_and_its_code()
     {
         using var response = await PatchAsync(
             """
@@ -159,14 +159,36 @@ public sealed class NewtonsoftMvcTests : IAsyncLifetime
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
-        problem.GetProperty(ValueObjectProblemDetails.ExtensionName).Deserialize<Dictionary<string, string>>().Should().Equal(new Dictionary<string, string>
+        problem.GetProperty(ValueObjectProblemDetails.ExtensionName).Deserialize<Dictionary<string, string>>().Should().Equal(
+            new Dictionary<string, string> { ["/quantity"] = ValueObjectErrorCodes.OutOfRange });
+        problem.GetProperty("errors").Deserialize<Dictionary<string, string[]>>().Should().BeEquivalentTo(new Dictionary<string, string[]>
         {
-            ["/quantity"] = ValueObjectErrorCodes.OutOfRange,
-            ["/iban"] = ValueObjectErrorCodes.TooShort,
-            ["/perCountry/XX"] = ValueObjectErrorCodes.NotAKnownValue,
-            ["/purchase"] = ValueObjectErrorCodes.Required,
+            ["/quantity"] = ["The value is not a valid Quantity: The value must be less than or equal to 100."],
         });
-        problem.GetProperty("errors").GetProperty("/purchase")[0].GetString().Should().Be("The value cannot be removed: a valid Reference`1 is required.");
+    }
+
+    /// <summary>
+    /// Each kind of refused operation is answered under its path with the code of the rule its value broke, a removal of
+    /// a value object that cannot be null included.
+    /// </summary>
+    /// <param name="operation">The one operation of the document.</param>
+    /// <param name="path">The key of its error.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="code">The code.</param>
+    [Theory]
+    [InlineData("""{"op":"replace","path":"/iban","value":"XX"}""", "/iban", "The value is not a valid Iban: The value must be at least 15 characters long.", ValueObjectErrorCodes.TooShort)]
+    [InlineData("""{"op":"add","path":"/perCountry/XX","value":3}""", "/perCountry/XX", "The key is not a valid CountryCode: The value is not one of the accepted values.", ValueObjectErrorCodes.NotAKnownValue)]
+    [InlineData("""{"op":"remove","path":"/purchase"}""", "/purchase", "The value cannot be removed: a valid Reference`1 is required.", ValueObjectErrorCodes.Required)]
+    public async Task Each_refused_patch_operation_is_answered_under_its_path_with_its_code(string operation, string path, string message, string code)
+    {
+        using var response = await PatchAsync($"[{operation}]");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        problem.GetProperty(ValueObjectProblemDetails.ExtensionName).Deserialize<Dictionary<string, string>>().Should().Equal(
+            new Dictionary<string, string> { [path] = code });
+        problem.GetProperty("errors").Deserialize<Dictionary<string, string[]>>().Should().BeEquivalentTo(
+            new Dictionary<string, string[]> { [path] = [message] });
     }
 
     /// <summary>
