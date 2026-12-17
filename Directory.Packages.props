@@ -16,7 +16,7 @@
     <!-- The code fix, in an assembly of its own: RS1038 refuses Workspaces where an analyzer or a generator lives. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.14.0" />
     <!-- The analyzers that check the generator's and the code fix's own code, whose Roslyn API is the CSharp pin above. -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
     <PackageVersion Include="PolySharp" Version="1.17.1" />
   </ItemGroup>
 
