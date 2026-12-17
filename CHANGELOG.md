@@ -9,6 +9,47 @@ are in the commit history.
 
 <!-- Releases are prepended below this line. -->
 
+## [1.0.0](https://github.com/AdCodicem/AdCodicem.ValueObjects/compare/v0.3.0...v1.0.0) (2026-12-17)
+
+### ⚠ BREAKING CHANGES
+
+* **aspnetcore-newtonsoftjson:** TryApplyTo reports only the first error of a document and applies no operation after it.
+* from 1.0.0 on, only a major version breaks or removes public API; the next stable release is 1.0.0.
+* the Pattern, Minimum, Maximum and Example options and [KnownValue("Name", value)] no longer exist; implement IValueObjectPatternValidator, IValueObjectMinimum<T>, IValueObjectMaximum<T> and IValueObjectExample<TSelf>, and declare each known value as a member. Run the VO0034 code fix on 0.x before upgrading.
+
+### Features
+
+* **analyzers:** fix VO0001, VO0002, VO0009 and VO0011 in the IDE ([#308](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/308)) ([28f0037](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/28f0037efd07792646ca4d2d72d89e7376cc9bc7))
+* declare the public API stable and release 1.0.0 ([#310](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/310)) ([5400ce5](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/5400ce505967142cb5cd0c05e8b5bcb7258ba356))
+* remove the options written as text and the [KnownValue] constructor taking a name and a value ([#312](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/312)) ([49d2971](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/49d2971a6e6cdf32d3cfd2896fdc4b56287e2c9a))
+
+### Bug fixes
+
+* **aspnetcore-newtonsoftjson:** stop TryApplyTo at the first failed operation ([#313](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/313)) ([b35ad19](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/b35ad19ef6820dc9695f203e552f2bec884415fa))
+* **deps:** bump the NuGet dependencies, HotChocolate 16.7.6 included ([ccf0ba0](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/ccf0ba0ea8450307207524a9bb34406a2d0969e5)), closes [#264](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/264)
+* **deps:** update .net servicing ([#290](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/290)) ([16dbdae](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/16dbdaecf01bc9782606b4b6f72458bf8439e0aa))
+* **deps:** update .NET servicing to 10.0.16 (GHSA-rqwp-67g9-2w53) ([#311](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/311)) ([83dd9c1](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/83dd9c1a7d864f67d877ef688453fbb78631a01f)), closes [#310](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/310)
+* **deps:** update dependency dapper to 2.1.100 ([#284](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/284)) ([2b62c9a](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/2b62c9acd80289bafc01b27e70a6980397c222ce))
+* **deps:** update dependency microsoft.azure.functions.worker.extensions.storage.queues to 5.5.6 ([#285](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/285)) ([48db386](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/48db38671f4df9a5254c6917309cd8acbc218516))
+* **deps:** update dependency microsoft.openapi to 2.13.1 ([#286](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/286)) ([b34c6c1](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/b34c6c12a22af6a69484a4174fa81ec2e3c483fc))
+* **deps:** update dependency modelcontextprotocol to 2.4.1 ([#302](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/302)) ([0718c70](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/0718c7083ef6c011d0b6f7c5f47fce9f29c16503))
+* **deps:** update dependency mongodb.driver to 3.14.1 ([#287](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/287)) ([7d801b1](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/7d801b19b5f4302c69d0566c395ba0c92ed3f5d0))
+* **deps:** update dependency nswag.aspnetcore to 14.8.0 ([#291](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/291)) ([360e987](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/360e9874c192b87a0324b044817a4fc7098aacea))
+* **deps:** update dependency protobuf-net to 3.4.51 ([#288](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/288)) ([0424204](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/0424204d8acc6c1aa39ceadb29cb55408c6f6dde))
+* **deps:** update dependency serilog to 4.4.1 ([#294](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/294)) ([6d902ec](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/6d902ec98bc6e4ba5bd0333a3278abdb649d7aea))
+* **deps:** update dependency serilog to 4.4.2 ([#303](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/303)) ([5bf21b5](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/5bf21b576129d4b6f46c386b3d6eddc933569754))
+* **deps:** update hotchocolate to 16.8.1 ([#289](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/289)) ([cc13473](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/cc13473307482c2ecf37c06b196ed7a5b8360df1))
+* **deps:** update hotchocolate to 16.8.2 ([#321](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/321)) ([b75682b](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/b75682bc46670cd6ad92fe0a2eff51211546c91c))
+* **deps:** update xunit.v3 to 4.0.4 ([#304](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/304)) ([98d0a49](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/98d0a492eba1dff403075d173414cad1b0d44e40))
+
+### Documentation
+
+* **adr:** run every job on every pull request (ADR 0016) ([97286c1](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/97286c1378a99185676aab8b3f0994beeaaacc88))
+* document actors, interfaces and dependencies, and add the Best Practices badge ([#279](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/279)) ([efca92e](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/efca92e30d87bcfd62257f64b13c5342a4b33da6))
+* install the agent skill from the AdCodicem/skills marketplace ([13da10f](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/13da10f2156eda5750fadc4d54a1db6a656b6a57))
+* link each upstream workaround to its report, and correct the notes the reproductions disproved ([#307](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/307)) ([f0642ef](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/f0642ef45d151fe80bfaa8d53d8f3403b6670540)), closes [#180](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/180) [dotnet/extensions#7855](https://github.com/dotnet/extensions/issues/7855) [#7858](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/7858) [dotnet/aspnetcore#69902](https://github.com/dotnet/aspnetcore/issues/69902) [#69904](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/69904) [#25942](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/25942) [#68942](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/68942) [dotnet/aspnetcore#69901](https://github.com/dotnet/aspnetcore/issues/69901) [ChilliCream/graphql-platform#10566](https://github.com/ChilliCream/graphql-platform/issues/10566) [RicoSuter/NSwag#5412](https://github.com/RicoSuter/NSwag/issues/5412) [#5413](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/5413) [RicoSuter/NJsonSchema#568](https://github.com/RicoSuter/NJsonSchema/issues/568) [#1945](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/1945) [#1352](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/1352) [#1371](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/1371) [#1374](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/1374) [#4207](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/4207) [#4208](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/4208) [dotnet/aspnetcore#58953](https://github.com/dotnet/aspnetcore/issues/58953) [Azure/azure-functions-dotnet-worker#3520](https://github.com/Azure/azure-functions-dotnet-worker/issues/3520) [dotnet/efcore#35229](https://github.com/dotnet/efcore/issues/35229) [dotnet/runtime#135978](https://github.com/dotnet/runtime/issues/135978) [#180](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/180)
+* name the shared release App in the governance ([#281](https://github.com/AdCodicem/AdCodicem.ValueObjects/issues/281)) ([395b601](https://github.com/AdCodicem/AdCodicem.ValueObjects/commit/395b601860317906e950e3eea37cd9aaaf3c35ee))
+
 ## [0.3.0](https://github.com/AdCodicem/AdCodicem.ValueObjects/compare/v0.2.1...v0.3.0) (2026-10-29)
 
 ### ⚠ BREAKING CHANGES
